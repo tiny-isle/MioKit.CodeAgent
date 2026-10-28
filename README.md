@@ -2,29 +2,31 @@
 
 给写 MioKit 插件的 Agent 用的能力仓库：**Skill** 管约定与选型，**MCP** 管创建、校验、打包。
 
-仓库根是一份 [Agent Plugins](https://agent-plugins.org) 包：Cursor 和 Codex 可以把它当插件安装，一次拿到 Skill 和 MCP。
+仓库根是一份 [Agent Plugins](https://agent-plugins.org) 包：Cursor、Codex、WorkBuddy，以及 DeepSeek Harness 上的社区 Agent Plugins Market，都可以把它当插件安装，一次拿到 Skill 和 MCP。
 
 ## 目录
 
 ```text
 marketplace.json         根目录 marketplace（部分 IDE 直接读根路径）
-.cursor-plugin/         Cursor marketplace + 插件清单（从文件夹导入用）
+.cursor-plugin/          Cursor marketplace + 插件清单（从文件夹导入用）
+.codebuddy-plugin/       WorkBuddy / CodeBuddy marketplace + 插件清单
+.claude-plugin/          Claude Code 兼容清单（供 DSH 社区 Agent Plugins Market 等）
 .agents/plugins/         Codex marketplace 清单
 .codex-plugin/           Codex 插件清单
-plugin.json             Agent Plugins 清单（便携标准）
-mcp.json                Agent Plugins / Cursor 的 MCP 启动方式
-.mcp.json               Codex 的 MCP 启动方式（npx @tiny-isle/miokit-mcp）
-mcp/                    Node.js MCP 服务（npm 包名 @tiny-isle/miokit-mcp）
-skills/                 Agent Skills（插件自动发现；也是 skills.sh 入口）
+plugin.json              Agent Plugins 清单（便携标准）
+mcp.json                 Agent Plugins / Cursor 的 MCP 启动方式
+.mcp.json                Codex / WorkBuddy / Claude 默认 MCP 启动方式（npx @tiny-isle/miokit-mcp）
+mcp/                     Node.js MCP 服务（npm 包名 @tiny-isle/miokit-mcp）
+skills/                  Agent Skills（插件自动发现；也是 skills.sh 入口）
 ```
 
 ## 开发基线
 
 Skill 对应 MioKit 1.3 系列的公开插件 API，包括插件 Scope 服务、桌面通知、任务管理、分阶段调用快照和执行取消。NuGet 包版本以模板生成的项目引用为准；plugin.json 的最低 SDK / 宿主版本须覆盖实际使用的 API。MCP 的 npm 版本独立维护，无需与宿主版本保持相同。
 
-## 作为 Cursor / Codex 插件安装
+## 作为插件安装
 
-这是同时获得 Skill 和 MCP 的方式。部分 IDE 直接读根目录 `marketplace.json`；Cursor 从文件夹导入时读 `.cursor-plugin/marketplace.json`；Codex 市场读 `.agents/plugins/marketplace.json`，安装后读 `.codex-plugin/plugin.json`。Skill 在 `skills/`，MCP 由 `mcp.json` / `.mcp.json` 启动。
+这是同时获得 Skill 和 MCP 的方式。部分 IDE 直接读根目录 `marketplace.json`；Cursor 从文件夹导入时读 `.cursor-plugin/marketplace.json`；WorkBuddy 读 `.codebuddy-plugin/marketplace.json`；Codex 市场读 `.agents/plugins/marketplace.json`，安装后读 `.codex-plugin/plugin.json`。DeepSeek Harness 需先装社区 Agent Plugins Market，再按 Claude/Cursor/Codex 清单发现本仓。Skill 在 `skills/`，MCP 由 `mcp.json` / `.mcp.json` 启动。
 
 本机需要 Node 20+ 和 .NET 10 SDK。MCP 通过已发布的 `@tiny-isle/miokit-mcp` 启动，不依赖本仓库里的 `mcp/` 源码。
 
@@ -48,6 +50,28 @@ codex plugin add miokit-code-agent@miokit
 ```
 
 或在使用方仓库写 `.agents/plugins/marketplace.json`，`source.path` 指向本插件目录。公开 Plugins Directory 上架需另提交。
+
+### WorkBuddy / CodeBuddy
+
+仓库必须含 `.codebuddy-plugin/marketplace.json`。把本仓库加为市场后安装插件：
+
+```text
+/plugin marketplace add tiny-isle/MioKit.CodeAgent
+/plugin install miokit-code-agent@miokit-code-agent
+/reload-plugins
+```
+
+本地开发可用 `/plugin marketplace add <本仓库绝对路径>`。启用插件后确认 MCP `miokit-mcp` 已启动（本机需要 Node 20+）。
+
+### DeepSeek Harness（社区 Agent Plugins Market）
+
+官方 DSH「自定义插件市场」要的是 `format: 1` 的 bundle `index.json`，**不是**本仓库这种 Agent Plugins 包。要在 DSH 里用本仓的 Skill / MCP，先安装社区插件 [dsh-agent-plugins-market](https://sivan757.github.io/dsh-agent-plugins-market/)：
+
+1. Plugins → Add plugin → 输入 `dsh-agent-plugins-market` 并安装，然后重启 DSH。
+2. Settings → Agent Plugins → 用 **Git 仓库地址**（HTTPS/SSH）添加本仓库为源；不要只贴单独的 `marketplace.json` URL（相对 `source` 需要完整树）。
+3. 安装并启用 `miokit-code-agent` suite；在 Skills / MCP 页确认四个 `miokit-plugin-*` Skill 与 `miokit-mcp` 可用。
+
+本仓已提供 `.claude-plugin/`、`.cursor-plugin/`、`.codex-plugin/` 与 `.agents/plugins/marketplace.json`，供该社区市场按布局发现。
 
 ## 只装 Skill
 

@@ -1,0 +1,12 @@
+{
+  "name": "miokit-code-agent",
+  "description": "Skills and MCP for MioKit plugin development",
+  "owner": { "name": "tiny-isle" },
+  "plugins": [
+    {
+      "name": "miokit-code-agent",
+      "source": "./",
+      "description": "Skills and MCP for creating, validating, and packing MioKit plugins."
+    }
+  ]
+}
