@@ -254,8 +254,40 @@ public class PasteIntoTargetNode : MioObject, IRequireTargetWindowFeature
 
 ## IUseFeature
 
-| 项 | 说明 |
-|----|------|
+`IUseFeature` 继承 `IInvokeFeature`。可执行节点如果需要出现在「最近使用」中，或让搜索按使用频率排序，必须同时落实 **声明接口、预加载、成功后计数**。只实现接口不会自动解决前两项以外的运行逻辑。
+
+| SDK 属性 | 类型 | 用途 |
+|---|---|---|
+| `RecentExtension.UseCountProperty` | `int?` | 使用次数，缺失值按 0 处理 |
+| `RecentExtension.LastUseTimeProperty` | `DateTime?` | 最近使用时间 |
+
+在持久化节点的构造函数中追加两项，保留基类已配置的属性。搜索和最近使用列表会同步调用 `GetUseCount()` / `GetLastUseTime()`，不能只靠首次执行时的异步读取。
+
+```csharp
+public MyNode(string id) : base(id)
+{
+    PreloadPropertySource =
+    [
+        ..PreloadPropertySource,
+        RecentExtension.UseCountProperty,
+        RecentExtension.LastUseTimeProperty
+    ];
+}
+```
+
+对**由节点自己负责统计**的入口，将下列语句放在实际业务确认成功之后，并保证各入口汇合到同一统计点：
+
+```csharp
+await this.IncreaseAsync().ConfigureAwait(false);
+```
+
+`IncreaseAsync` 会读取旧次数、加一，并更新最后使用时间。不要在异常、取消、验证失败、空操作分支或 `finally` 中调用；不要再单独更新同一次执行的时间，不要 fire-and-forget。不保证并发读改写原子性，同一节点需要精确并发计数时应在拥有统计责任的服务层串行化。
+
+**先确认谁负责计数。** MioKit 源码 `f71bd1a` 中，FlashStart 的 `LaunchItemNodeBase`（及独立处理的 `ChainLaunchNode`）和保存的 `LuaScriptNode` 在自身业务成功后计数；搜索入口显式跳过这些类型，避免重复。普通插件节点不享有该类型豁免；当前搜索入口在部分路径（例如最近使用和部分固定入口）会在成功返回后调用 `IncreaseAsync`，另有只更新时间的路径。不能假设所有入口都统计，也不能对普通插件节点无条件叠加自计数。逐个核对目标宿主版本的入口，保证同一次成功只有一个所有者；若要求入口全覆盖且宿主无相应扩展点，先协调宿主统计契约，不要通过猜来源、延时或重复写入兜底。
+
+**验收**：先重启或重新挂树验证已存使用数据在首次搜索就可读；分别验证搜索、最近使用、固定入口和实际支持的其他入口；每次成功 +1，失败或取消不增加，绝不 +2。参考主源码 `MioKit.Sdk/Features/IUseFeature.Extensions.cs`、`MioKit.FlashStart/Nodes/LaunchItemNodeBase.cs`、`MioKit.Framework/Services/SearchInvocationService.cs` 和 `MioKit.Framework/Services/Scripting/LuaScriptNodeService.cs`。
+
+----|------|
 | 类型 | 标记，继承 `IInvokeFeature` |
 | 扩展类 | `RecentExtension` |
 | 属性 | `LastUseTime` (`DateTime?`)、`UseCount` (`int`) |

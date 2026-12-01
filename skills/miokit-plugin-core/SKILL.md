@@ -92,6 +92,7 @@ using MioKit.Sdk;
   `minSdkVersion` 与实际使用能力一致。
 - [ ] 搜索组实现 `ISearchableFeature`，可执行节点实现 `IInvokeFeature`，启动后调用
   `EnsureTreeLoadedAsync`。
+- [ ] 使用 IUseFeature 时，必须预加载 UseCountProperty 和 LastUseTimeProperty，并按实际入口确认唯一计数方；自计数只在业务成功后 await IncreaseAsync，避免漏计与双计。
 - [ ] EAV / Memory / Setting 选择符合 [extension-properties.md](references/extension-properties.md)。
 - [ ] `plugin.json` 不包含 `pluginVersion`、`releaseState`、`releaseDate`；包版本由
   NuGet SemVer 决定。
