@@ -1,7 +1,7 @@
 ---
 name: miokit-plugin-core
 description: >-
-  MioKit 已有插件项目的核心开发规范。用于插件入口、DI、生命周期、MioObject 节点、Feature、EAV、搜索、节点拖放、托管任务、Toast 通知、宿主服务、输入 Hook、依赖和打包；当工作区已有 plugin/plugin.json 或插件 Register 类时使用。新建解决方案使用 miokit-plugin-new；Avalonia AXAML 使用 miokit-plugin-avalonia-ui；MioWebview2、JsService 或 Vue 使用 miokit-plugin-webview2。
+  MioKit 已有插件项目的核心开发规范。用于插件入口、DI、生命周期、MioObject 节点、Feature、EAV、搜索、节点拖放、托管任务、Toast 通知、Lua 脚本、Host MCP、宿主服务、输入 Hook、依赖和打包；当工作区已有 plugin/plugin.json 或插件 Register 类时使用；编写、保存宿主 Lua 脚本或调用、提供桌面 Host MCP 工具也使用本 Skill，不要求现有插件工程。新建解决方案使用 miokit-plugin-new；Avalonia AXAML 使用 miokit-plugin-avalonia-ui；MioWebview2、JsService 或 Vue 使用 miokit-plugin-webview2。
 ---
 
 # MioKit 插件核心开发
@@ -16,8 +16,9 @@ description: >-
 
 ## 路由
 
-- 没有 `plugin/plugin.json`、插件 `*Register.cs` 或已有解决方案时，停止并使用
+- 任务是开发插件，且没有 `plugin/plugin.json`、插件 `*Register.cs` 或已有解决方案时，停止并使用
   `miokit-plugin-new`；不要手写插件骨架。
+- 编写或管理宿主 Lua 脚本、注册 Lua 对象、从插件运行 Lua：读 [lua-scripting.md](references/lua-scripting.md)。连接、调用或向宿主贡献 MCP 工具：读 [host-mcp.md](references/host-mcp.md)。仅编写宿主脚本无需创建插件项目。
 - 出现 `.axaml`、`Ti.Avalonia.Shadcn`、Avalonia 控件、Dialog 或 Preview 时，和本
   Skill 一起使用 `miokit-plugin-avalonia-ui`。
 - 出现 `MioWebview2`、`MioKit.Webview2`、`[JsService]`、Vue、`vue-ui`、`ui/dist`
@@ -39,7 +40,7 @@ using MioKit.Sdk;
 
 ## 阅读流程
 
-1. 确认工作区已经由 `miokit-plugin-new` 创建，并按需建立 `Features`、`Models`、
+1. 对插件开发任务，确认工作区已经由 `miokit-plugin-new` 创建，并按需建立 `Features`、`Models`、
    `Nodes`、`Services` 和 `Views` 目录；不要添加空占位文件。
 2. 按主题索引选择**一项**与当前改动直接相关的参考并实现。入口或生命周期改动才读
    `plugin-core.md`；跨插件方法调用读 `plugin-calls.md`；新增节点才读
@@ -66,6 +67,8 @@ using MioKit.Sdk;
 | 调用快照 | [invocation-snapshot.md](references/invocation-snapshot.md) |
 | 入口交互声明 | [invocation-presentation.md](references/invocation-presentation.md) |
 | 跨插件方法调用 | [plugin-calls.md](references/plugin-calls.md) |
+| Lua 宿主脚本、插件 Lua 对象和运行 | [lua-scripting.md](references/lua-scripting.md) |
+| 桌面 Host MCP 与工具贡献者 | [host-mcp.md](references/host-mcp.md) |
 | 宿主服务和事件 | [host-services.md](references/host-services.md) |
 | 托管任务、查询与协作取消 | [managed-tasks.md](references/managed-tasks.md) |
 | 宿主 Toast 通知、进度与操作 | [toast.md](references/toast.md) |
@@ -93,6 +96,7 @@ using MioKit.Sdk;
 - [ ] 搜索组实现 `ISearchableFeature`，可执行节点实现 `IInvokeFeature`，启动后调用
   `EnsureTreeLoadedAsync`。
 - [ ] 使用 IUseFeature 时，必须预加载 UseCountProperty 和 LastUseTimeProperty，并按实际入口确认唯一计数方；自计数只在业务成功后 await IncreaseAsync，避免漏计与双计。
+- [ ] 涉及宿主脚本或 MCP 时，核对实际 SDK / 宿主版本与工具 Schema；不要把开发用 stdio MCP 当作运行时 Host MCP。
 - [ ] EAV / Memory / Setting 选择符合 [extension-properties.md](references/extension-properties.md)。
 - [ ] `plugin.json` 不包含 `pluginVersion`、`releaseState`、`releaseDate`；包版本由
   NuGet SemVer 决定。

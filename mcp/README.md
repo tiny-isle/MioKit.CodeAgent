@@ -2,6 +2,7 @@
 
 用于 MioKit 插件开发的 MCP 服务。配置到支持 MCP 的 AI 客户端后，AI 可以帮助你检查开发环境、创建插件、生成插件标识、校验 `plugin.json`、打包和检查 `.nupkg` 文件。
 
+本服务只负责开发工作流。桌面端的脚本环境、脚本管理及插件运行工具由 [MioKit Host MCP](../skills/miokit-plugin-core/references/host-mcp.md) 提供，连接方式是本机 Streamable HTTP，而不是本包的 stdio。
 ## 前置要求
 
 - Node.js 20 或更高版本

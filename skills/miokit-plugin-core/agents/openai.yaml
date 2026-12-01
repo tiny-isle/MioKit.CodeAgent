@@ -1,4 +1,4 @@
 interface:
   display_name: "MioKit Plugin Core"
-  short_description: "MioKit SDK, nodes, tasks, notifications, and packaging"
-  default_prompt: "Use $miokit-plugin-core for lifecycle, SDK, nodes, drag and drop, search, managed tasks, Toast notifications, input hooks, and packaging in an existing MioKit plugin."
+  short_description: "MioKit SDK, nodes, Lua, Host MCP, and packaging"
+  default_prompt: "Use $miokit-plugin-core for lifecycle, SDK, nodes, drag and drop, search, managed tasks, Toast notifications, input hooks, Lua scripting, Host MCP, and packaging in an existing MioKit plugin."

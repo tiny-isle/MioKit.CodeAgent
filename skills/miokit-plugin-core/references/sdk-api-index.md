@@ -23,6 +23,8 @@
 | 插件托管任务 | `IMioTaskService`、`MioTaskOptions`、`MioTaskSnapshot`、`MioTaskCancellationReason`；构造注入或通用 Context 解析，任务专用扩展仍可用 | [managed-tasks.md](managed-tasks.md) |
 | 宿主通知 | `IToastService`、`ToastOptions`、`ToastLevel`、`ToastProgress`、`ToastAction` | [toast.md](toast.md) |
 | 图标、文件和窗口 | 插件 DI 的 `IPluginIconService`、`IconRequest`、`IIconLease`、`IconLease`、`IIconProviderFeature`、`IconSource`、`ShellHelper`、`WindowManager`、`PluginWindowExtensions.SetPluginIcon` | [sdk-helpers.md](sdk-helpers.md)；Avalonia 控件见 `miokit-plugin-avalonia-ui` |
+| Lua 脚本与插件对象（核对 1.4 源码基线及目标宿主） | `ILuaScriptService`、`LuaScriptMethodDefinition`、`LuaObjectScope`、`LuaExecutionOptions` | [lua-scripting.md](lua-scripting.md) |
+| Host MCP 插件工具（按 1.4.0 源码基线） | `IMcpToolContributor`、`IMcpToolRegistry`、`McpModuleDefinition`、`McpMethodDefinition`、`McpMethodAccess` | [host-mcp.md](host-mcp.md) |
 | 宿主服务和事件 | `IMioEventBus`、`IForegroundWindowMonitor`、`ForegroundWindowChangedEventArgs`、`IImageService`、`IFocusRequestService`、`ILocalWebhostClient` | [host-services.md](host-services.md) |
 | WebView2 + Vue + 共享 JS runtime | `MioWebview2`、`[JsService]`、`ServiceBridge`、`MioAppContext.Current.Environment.JavaScriptRuntimeDirectory` | `miokit-plugin-webview2` |
 | 打包与依赖 | `plugin.json`、MSBuild `Pack` 项、MCP `pack_plugin` / `inspect_plugin_nupkg`（不 push） | [packaging.md](packaging.md)、[nuget.md](nuget.md) |
