@@ -5,13 +5,13 @@
 因此 Hook、搜索窗口、数据服务等也通过同一入口获取，无需按注册位置选择容器。
 宿主为 `IPluginIconService` / `IMioTaskService` / `IToastService` 提供插件绑定实例，
 使用插件 DI 即可保留正确归属，不要自行覆盖宿主注入项。
-`Context.Icons` 已弃用但保留兼容；图标 DI 需要支持该注册的 1.3.0 宿主。
+`Context.Icons` 已弃用但保留兼容；只有支持图标 DI 注册的宿主才能走新入口。
 容器与生命周期约定见 [plugin-core.md](plugin-core.md)。构造函数/字段初始化器不主动
 `Resolve`；构造注入的类应由插件 DI 创建。
 
 ## 通用 Context 服务入口
 
-包含该改动的 SDK / 宿主 1.3.0 开发版本提供 `IPluginServiceContext`，其只读
+支持通用服务入口的 SDK / 宿主提供 `IPluginServiceContext`，其只读
 `Services` 类型为 Autofac `IComponentContext`。原 `IPluginContext` 不增加必需成员。
 两种接口在插件 Scope 中注册为同一个 Context 实例。
 业务服务仍优先构造注入；节点、回调或仅有 Context 的位置可使用扩展：
@@ -56,7 +56,7 @@ if (context.TryGetService<MyPluginService>(out var service))
 | 搜索匹配 | `ITextMatcher` | 常规节点搜索优先 `SearchHelper.TryMatch`；仅自定义字段匹配时直接使用。 |
 | 搜索框 UI | `ISearchBoxWindow` | 对话框使用 `TryShowDialogAsync`；Avalonia Dialog 约定见 `miokit-plugin-avalonia-ui`。 |
 | 搜索框焦点 | `IFocusRequestService` | 请求焦点，不要直接操纵宿主窗口控件。 |
-| 图标资产 | `IPluginIconService` | 插件 Scope 构造注入（1.3.0 开发版本）；所有者绑定，图像 lease 需释放，不能修改其他插件记录；旧 `Context.Icons` 仅兼容。 |
+| 图标资产 | `IPluginIconService` | 宿主支持时，从插件 Scope 构造注入；所有者绑定，图像 lease 需释放，不能修改其他插件记录；旧 `Context.Icons` 仅兼容。 |
 | 系统图片 | `IImageService` | 需要从宿主存储项取得图标时使用。 |
 | 全局热键 | `IGlobalHotKeyService` | 节点快捷键优先 `IHotkeyFeature`，见 [input-hooks.md](input-hooks.md)。 |
 | 键盘/鼠标 Hook | `IKeyboardHook`、`IMouseHook` | 自定义拦截需实现对应 Handler，避免在 UI 线程执行耗时工作。 |

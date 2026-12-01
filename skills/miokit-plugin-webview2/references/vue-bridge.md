@@ -169,8 +169,7 @@ await webView.InitializeBridgeAsync(services, serviceProvider);
 
 ### 插件任务与通知的注入
 
-任务服务需要 SDK 1.2.3+；宿主 Toast 需要 SDK 1.3.0+ 和对应宿主，且同步基准尚未核实
-1.3.0 发布状态。版本及生命周期分别见核心 skill 的
+任务服务和宿主 Toast 都需要目标宿主提供相应服务。引入版本及生命周期分别见
 [managed-tasks.md](../../miokit-plugin-core/references/managed-tasks.md) 和
 [toast.md](../../miokit-plugin-core/references/toast.md)。
 

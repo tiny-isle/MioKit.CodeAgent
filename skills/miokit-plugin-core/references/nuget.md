@@ -53,18 +53,22 @@
 
 以当前模板和宿主兼容约定为准。不要将模板中的所有包都加到插件项目；只有插件代码直接引用某个包的 API 时才添加。
 
-### 新增 SDK 能力与模板滞后
+### 新增能力与包版本查询
 
-模板默认依赖不保证覆盖当前源码新增 API。能力版本边界集中见
-[sdk-api-index.md](sdk-api-index.md)：目标窗口标记 1.2.2+，托管任务/节点拖放/前台窗口/
-Hook 分发 1.2.3+，Toast 和公开全屏状态 1.3.0+。
-同步基准的模板仍引用 1.2.3，而 SDK 源码已准备 1.3.0；发布状态未核实。
+[公开 API 索引](sdk-api-index.md#新增能力版本)记录功能的引入版本。需要查最新发布版本时，
+到 NuGet 查看相应包的版本列表，区分稳定版与预发布版：
 
-使用 Toast 时，先确认公共源已提供相应包及目标宿主支持，再在原项目显式添加
-`<PackageReference Include="MioKit.Sdk" Version="1.3.0" />`，并把
-`plugin.json.minSdkVersion` 提升到 `1.3.0`。不必为了通知修改入口注册，不要求同步升级
-所有配套包；编译成功也不能代替宿主兼容检查。包尚不可用时如实报告条件未满足，
-不要自行添加本地 nupkg 或私有源。宿主共享 DLL 仍不进插件包。
+- [MioKit.Sdk](https://www.nuget.org/packages/MioKit.Sdk/)
+- [MioKit.Extensions](https://www.nuget.org/packages/MioKit.Extensions/)
+- [MioKit.SourceGenerate](https://www.nuget.org/packages/MioKit.SourceGenerate/)
+- [MioKit.Webview2](https://www.nuget.org/packages/MioKit.Webview2/)
+- [MioKit.Plugin.Templates](https://www.nuget.org/packages/MioKit.Plugin.Templates/)
+- [Ti.Avalonia.Shadcn](https://www.nuget.org/packages/Ti.Avalonia.Shadcn/)
+
+已有项目先看实际还原的依赖（含传递依赖）。如果它已包含所需 API，就不必为追最新而升级；
+否则按需选择支持该 API 且与目标宿主兼容的公开版本。模板自身的发布版本、模板生成的
+`PackageReference` 和清单中的最低兼容版本不是一回事。仅修改清单不会升级依赖或宿主；
+宿主共享 DLL 仍不应打进插件包。没有公开包支持时如实说明，不自行换用私有源或本地包。
 
 ---
 
@@ -127,7 +131,7 @@ Hook 分发 1.2.3+，Toast 和公开全屏状态 1.3.0+。
 | 宿主或插件注册的服务 | 统一优先由插件 DI 构造注入；插件 Scope 继承全局注册 → [host-services.md](host-services.md) |
 | 无 `PluginBase` 引用 | `{Plugin}Register.Instance.ComponentContext.Resolve<T>()` |
 | `PluginBase` 生命周期内 | `Container!.Resolve<T>()` |
-| 仅持有 Context（对应 1.3.0 开发版） | `GetRequiredService<T>()` / `TryGetService<T>()` |
+| 仅持有 Context（宿主支持通用服务入口） | `GetRequiredService<T>()` / `TryGetService<T>()` |
 
 ---
 

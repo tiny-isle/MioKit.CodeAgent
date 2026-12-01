@@ -1,7 +1,6 @@
 # 插件托管任务
 
-需要 SDK 1.2.3 或更高，以及提供任务服务的宿主。包与发布状态见
-[sdk-api-index.md](sdk-api-index.md) 的同步基准。
+自 SDK 1.2.3 引入，需要提供任务服务的宿主。
 
 `IMioTaskService` 为需要查询耗时、手动取消或随插件停止取消的异步工作提供可选登记。
 它不自动登记所有 `IInvokeFeature`，也不替代普通 `Task` / `CancellationToken`。
@@ -26,13 +25,13 @@ public sealed class ManagedFileReader(IMioTaskService tasks)
 ```
 
 新代码优先构造注入；在 `PluginBase` 方法内可用 `Container!.Resolve<IMioTaskService>()`
-（`using Autofac;`）。包含通用服务入口的 1.3.0 开发版本中，也可使用
+（`using Autofac;`）。目标宿主支持[通用服务入口](host-services.md)时，也可使用
 `Context.GetRequiredService<IMioTaskService>()`；节点通过 `[PluginAccess]` 生成的
 `PluginContext` 调用同一扩展。其余容器规则见
 [plugin-core.md](plugin-core.md)。
 
 ```csharp
-// 通用 Context 入口需要对应 SDK / 宿主 1.3.0 开发版本。
+// 此写法需要 SDK 和宿主支持通用 Context 服务入口。
 // context 是当前插件的 IPluginContext。
 if (context.TryGetService<IMioTaskService>(out var tasks))
 {
@@ -45,7 +44,7 @@ if (context.TryGetService<IMioTaskService>(out var tasks))
 
 `IPluginServiceContext` 是通用可选能力，未修改原有 `IPluginContext` 必需成员；
 任务专用 `IPluginTaskContext` 已移除。`GetTaskService()` / `TryGetTaskService()` 仍保留，
-只是通用解析的薄包装。服务本身的 DI 接入最低仍为 1.2.3，新增通用入口需要 1.3.0。
+只是通用解析的薄包装。服务本身的 DI 接入自 SDK 1.2.3 支持；通用 Context 入口单独核对。
 旧 Context 不支持通用能力或缺少任务注册时，Try 返回 `false`；绑定前、卸载后及服务
 激活失败会报错，不等同于缺失能力。所有入口都不会退回根服务或自动执行未管理任务。
 不要从

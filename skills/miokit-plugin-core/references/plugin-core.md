@@ -116,7 +116,7 @@ public class MyPlugin : PluginBase
 | 由插件 DI 创建的业务类、生命周期组件、ViewModel | 构造注入所需服务 |
 | `PluginBase` 生命周期方法 | `Container!.Resolve<T>()`；可选服务用 `TryResolve<T>` |
 | 无插件实例的节点或回调 | `MyPluginRegister.Instance.ComponentContext.Resolve<T>()`（或 `ComponentContextInstance`） |
-| 仅持有 Context（需对应 1.3.0 开发版） | `context.GetRequiredService<T>()` / `TryGetService<T>()`，解析同一个插件 Scope |
+| 仅持有 Context（宿主支持通用服务入口） | `context.GetRequiredService<T>()` / `TryGetService<T>()`，解析同一个插件 Scope |
 
 `MioIoc` 是宿主根容器 API，保留用于理解宿主实现和旧代码；插件示例与新业务代码
 不把它作为常规入口。统一解析不改变共享服务的生命周期：只清理自己的订阅/注册，
@@ -134,7 +134,7 @@ var svc = MyPluginRegister.Instance.ComponentContext.Resolve<MyPluginService>();
 // 插件生命周期内（InitializeCoreAsync / StartCoreAsync 等）
 var svc2 = Container!.Resolve<MyPluginService>();
 
-// 节点/回调只有 PluginContext 时（通用入口需对应 1.3.0 开发版）。
+// 节点/回调只有 PluginContext 时（需要宿主支持通用服务入口）。
 var svc3 = PluginContext!.GetRequiredService<MyPluginService>();
 ```
 
@@ -162,7 +162,7 @@ var svc3 = PluginContext!.GetRequiredService<MyPluginService>();
 宿主服务初始化先于插件加载，但宿主服务启动与插件加载并行，不能假定插件
 `StartCoreAsync` 时 Hook 已启动。需要底层输入就绪的组件应等待对应 `StartAsync`。
 
-Runtime 注入插件绑定的图标服务（1.3.0 开发版本）、任务服务与（支持时的）通知服务；
+Runtime 注入插件绑定的图标服务（宿主支持时）、任务服务与（支持时的）通知服务；
 `Context.Icons` 保留原签名和同一图标实例，标记弃用；通用 `IPluginServiceContext`
 替代任务专用接口，不再在 Context 保存 `IMioTaskService`。任务便捷扩展保留为通用包装，
 新业务代码统一优先 DI。通用入口与图标 DI 的版本前提见 [sdk-api-index.md](sdk-api-index.md)。

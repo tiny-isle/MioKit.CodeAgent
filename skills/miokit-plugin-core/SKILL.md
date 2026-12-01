@@ -7,7 +7,7 @@ description: >-
 # MioKit 插件核心开发
 
 本 Skill 负责已有 MioKit 插件项目的非 UI 能力。参考文档同时包含 API 约定和使用规范，
-它们是实现插件时的规范依据；同步基准与新增 API 版本边界见
+它们是实现插件时的规范依据；新增 API 的引入版本见
 [sdk-api-index.md](references/sdk-api-index.md)。确认当前依赖与宿主支持后再使用新增能力。
 
 **上下文边界：** 先从主题索引打开与当前改动直接对应的一篇文档。只有它明确链接的能力
@@ -26,7 +26,7 @@ description: >-
 - 搜索、节点、Feature、服务和插件生命周期始终归本 Skill；不要为这些能力另造 UI
   层实现。
 
-**查证边界：** 带 Lua / Host MCP 的更新仍在 MioKit 1.3 系列。以公开 SDK 仓库、NuGet 包及公开文档核对 API，宿主调用以实际发现的 Schema 为准；不把私有实现当作插件契约，也不引用私有提交号、路径或类型。
+**查证边界：** 文档记录能力的引入版本，最新包版本查 NuGet。以公开 SDK 仓库、NuGet 包及公开文档核对 API，宿主调用以实际发现的 Schema 为准；不把私有实现当作插件契约，也不引用私有提交号、路径或类型。
 
 ## SDK 命名空间约定
 
@@ -91,7 +91,7 @@ using MioKit.Sdk;
 - [ ] 插件代码统一从插件 DI 获取服务，优先构造注入；插件 Scope 继承宿主全局注册，
   无需按服务的注册位置选择容器。方法内解析使用插件容器；
   节点/回调可用 `PluginContext.GetRequiredService<T>()`；`Context.Icons` 已弃用。
-- [ ] 通用 Context 服务入口需要对应的 1.3.0 开发版；不在 RegisterService 中提前解析，
+- [ ] 确认目标 SDK 和宿主支持通用 Context 服务入口；不在 RegisterService 中提前解析，
   不释放宿主管理的 Scope，卸载后不再使用旧 Context 解析服务。
 - [ ] 托管任务响应任务 token，能在停止钩子执行前退出；新增 API 的依赖和
   `minSdkVersion` 与实际使用能力一致。

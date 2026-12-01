@@ -67,9 +67,9 @@ ValueTask<IIconLease?> GetIconAsync(
 
 ### 插件 DI 的 `IPluginIconService`（所有者绑定）
 
-支持图标 DI 注册的 1.3.0 开发版本宿主中，业务服务构造注入 `IPluginIconService`；
+支持图标 DI 注册的宿主中，业务服务构造注入 `IPluginIconService`；
 `PluginBase` 方法内也可通过 `Container!.Resolve<IPluginIconService>()` 获取。
-包含通用入口的 1.3.0 开发版本中，仅有 Context 时可用
+宿主支持通用服务入口时，仅有 Context 时可用
 `context.GetRequiredService<IPluginIconService>()`，与构造注入解析同一个绑定实例。
 该实例的 `OwnerId`
 固定为当前插件 ID：插件可以读取共享图标，但只能创建、覆盖或删除自己的记录，且没有全库重建入口。
@@ -88,8 +88,8 @@ public sealed class PluginIconReader(IPluginIconService icons)
 
 宿主创建的 Context 兼容属性与 DI 指向同一个所有者绑定实例。`Context.Icons` 已标记
 `Obsolete`（警告，非错误），保持原 getter 供旧插件二进制使用，不删除或更换返回类型。
-旧宿主未提供图标 DI 注册时仍需旧入口；新插件采用 DI 时声明 `minSdkVersion = 1.3.0`
-并确认目标宿主已包含该注册。此改动尚未核实发布状态，不能假定已有的 1.3.0 构建都支持。
+旧宿主未提供图标 DI 注册时仍需旧入口；新插件采用 DI 时按实际支持版本声明最低 SDK / 宿主版本，
+并确认目标宿主已包含该注册。
 任务/通知同样优先插件 DI；Context 统一使用 `IPluginServiceContext` 通用解析，
 不再为任务等服务分别增加 Context 接口。详见 [host-services.md](host-services.md)。
 
