@@ -15,7 +15,7 @@
 
 ## 在插件中声明宿主工具
 
-按目标包校验 SDK/宿主版本；主源码 `f71bd1a` 中的 Host MCP 插件文档要求 `plugin.json` 的 `minSdkVersion` 为 `1.4.0`。不要为普通 1.3 插件隐式升级。
+Host MCP 是 MioKit 1.3 系列的增量能力。先确认目标宿主开放相关入口，且项目依赖的公开 MioKit.Sdk 包确实包含下列接口；minSdkVersion 和 minHostVersion 填各自实际支持该能力的最低发布版本，不根据系列号猜最低补丁版本。
 
 ```csharp
 using MioKit.Sdk;
@@ -34,4 +34,4 @@ internal sealed class TextTools : IMcpToolContributor
 
 方法接受具名逻辑参数，可用 `Task<T>` 和可选 `CancellationToken`；插件自定义 DTO 用带 `[JsonSerializable]` 的生成上下文，通过 `McpMethodDefinition.JsonContext` 提供。保留发布产物参数名。运行时动态注册可注入插件作用域的 `IMcpToolRegistry`，由模块句柄 `RegisterMethod` 并释放相应句柄撤销。宿主在插件成功启动后发布，停用时先撤下目录并取消、等待在途工作；回调应响应取消，不使用已卸载作用域。
 
-验收：在匹配的宿主中用无副作用输入确认 `browse → describe → call_read`；验证错用 `call_write` 返回工具错误，停用后条目消失，重启后恢复。不要为验证执行真实的写操作。对应主源码：`docs/ai/host-mcp.md`、`MioKit.Sdk/Abstractions/Mcp`、`TestPlugin/TextTools.cs`。
+验收：在匹配的宿主中用无副作用输入确认 `browse → describe → call_read`；验证错用 `call_write` 返回工具错误，停用后条目消失，重启后恢复。不要为验证执行真实的写操作。

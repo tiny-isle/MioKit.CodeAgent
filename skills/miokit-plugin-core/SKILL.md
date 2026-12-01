@@ -26,6 +26,8 @@ description: >-
 - 搜索、节点、Feature、服务和插件生命周期始终归本 Skill；不要为这些能力另造 UI
   层实现。
 
+**查证边界：** 带 Lua / Host MCP 的更新仍在 MioKit 1.3 系列。以公开 SDK 仓库、NuGet 包及公开文档核对 API，宿主调用以实际发现的 Schema 为准；不把私有实现当作插件契约，也不引用私有提交号、路径或类型。
+
 ## SDK 命名空间约定
 
 绝大多数 SDK 类型位于 `MioKit.Sdk`，插件代码通常统一使用：

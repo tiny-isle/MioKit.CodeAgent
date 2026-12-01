@@ -22,7 +22,7 @@
 | 搜索排除 | `IIgnoreSearchFeature` + `IgnoreSearchExtension.IgnoreSearchProperty`；自定义搜索遍历也要按该属性排除，不假设所有查询都会替你过滤。 |
 | 图标 | `IIconProviderFeature` 还需实现 `GetIconAsync`；如果同步依赖已存的图标 ID，预取 `IconExtensions.CachedIconIdProperty`。不要预加载非持久化的 `IconRevisionProperty`。 |
 
-主源码中，`LaunchItemNodeBase` 展示了上述多个能力同在一个节点上的构造约定；`LuaScriptNode` 展示了使用其中一部分。不要为只需某一个能力的节点照抄整个组合。
+不要为只需一个能力的节点照抄全部接口。按实际使用的 [MioKit.Sdk](https://www.nuget.org/packages/MioKit.Sdk/) 版本核对接口和扩展属性，并在目标宿主验证相应入口。
 
 ---
 
@@ -302,9 +302,9 @@ await this.IncreaseAsync().ConfigureAwait(false);
 
 `IncreaseAsync` 会读取旧次数、加一，并更新最后使用时间。不要在异常、取消、验证失败、空操作分支或 `finally` 中调用；不要再单独更新同一次执行的时间，不要 fire-and-forget。不保证并发读改写原子性，同一节点需要精确并发计数时应在拥有统计责任的服务层串行化。
 
-**先确认谁负责计数。** MioKit 源码 `f71bd1a` 中，FlashStart 的 `LaunchItemNodeBase`（及独立处理的 `ChainLaunchNode`）和保存的 `LuaScriptNode` 在自身业务成功后计数；搜索入口显式跳过这些类型，避免重复。普通插件节点不享有该类型豁免；当前搜索入口在部分路径（例如最近使用和部分固定入口）会在成功返回后调用 `IncreaseAsync`，另有只更新时间的路径。不能假设所有入口都统计，也不能对普通插件节点无条件叠加自计数。逐个核对目标宿主版本的入口，保证同一次成功只有一个所有者；若要求入口全覆盖且宿主无相应扩展点，先协调宿主统计契约，不要通过猜来源、延时或重复写入兜底。
+**先确认谁负责计数。** 不假设不同宿主版本、搜索、置顶或其他调用入口的统计行为相同。用目标宿主和测试节点实测：如宿主已计数，不要在节点再加一次；宿主不负责且节点负责统计时，只在实际业务成功后调用一次 IncreaseAsync。若多个入口需要统一计数但无公开契约，不要用猜来源、延时或重复写入兜底。
 
-**验收**：先重启或重新挂树验证已存使用数据在首次搜索就可读；分别验证搜索、最近使用、固定入口和实际支持的其他入口；每次成功 +1，失败或取消不增加，绝不 +2。参考主源码 `MioKit.Sdk/Features/IUseFeature.Extensions.cs`、`MioKit.FlashStart/Nodes/LaunchItemNodeBase.cs`、`MioKit.Framework/Services/SearchInvocationService.cs` 和 `MioKit.Framework/Services/Scripting/LuaScriptNodeService.cs`。
+**验收**：先重启或重新挂树验证已存使用数据在首次搜索就可读；分别验证搜索、最近使用、固定入口和实际支持的其他入口；每次成功 +1，失败或取消不增加，绝不 +2。接口与扩展方法以对应的公开 SDK 包为准。
 
 ----|------|
 | 类型 | 标记，继承 `IInvokeFeature` |

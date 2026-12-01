@@ -24,7 +24,9 @@ skills/                  Agent Skills（插件自动发现；也是 skills.sh �
 
 Skill 的通用基线是 MioKit 1.3 系列的公开插件 API，包括插件 Scope 服务、桌面通知、任务管理、分阶段调用快照和执行取消。NuGet 包版本以模板生成的项目引用为准；plugin.json 的最低 SDK / 宿主版本须覆盖实际使用的 API。MCP 的 npm 版本独立维护，无需与宿主版本保持相同。
 
-Lua 与桌面 Host MCP 的新增开发约定另见 [Lua 脚本](skills/miokit-plugin-core/references/lua-scripting.md) 和 [Host MCP](skills/miokit-plugin-core/references/host-mcp.md)，按 SDK 1.4.0 源码基线核对实际版本。让 Agent 通过 MCP 管理已安装 MioKit 的脚本，需要单独连接桌面 Host MCP；安装本仓库的开发用 stdio MCP 不会建立此连接。
+Lua 与桌面 Host MCP 的新增开发约定另见 [Lua 脚本](skills/miokit-plugin-core/references/lua-scripting.md) 和 [Host MCP](skills/miokit-plugin-core/references/host-mcp.md)，这批非破坏性的 Lua 与 Host MCP 能力仍属于 MioKit 1.3 系列；不代表每个 1.3 版本都已包含这些 API，按实际公开 SDK 包和目标宿主核对。让 Agent 通过 MCP 管理已安装 MioKit 的脚本，需要单独连接桌面 Host MCP；安装本仓库的开发用 stdio MCP 不会建立此连接。
+
+**公开文档与示例的依据：** 只引用读者可访问的公开 SDK 仓库、[MioKit.Sdk NuGet 包](https://www.nuget.org/packages/MioKit.Sdk/)和公开文档。宿主能力以已安装版本实际公布的 MCP Schema 为准。不引用私有主程序的提交号、仓库、内部路径或类型作为依据。
 
 ## 作为插件安装
 
