@@ -8,6 +8,25 @@
 
 ---
 
+## 选用宿主内置 Feature
+
+先按节点需要的入口选择接口，再查接口相邻的 `*.Extensions.cs`。不要重新定义宿主已有属性或复制其 GUID。接口使宿主识别能力，扩展属性保存数据，行为接口还要实现回调，三者不能互相替代。持久化节点如果会被宿主同步读取，构造时把相应 EAV 属性追加到 `PreloadPropertySource`；冷加载路径若改用批量预取，也必须在同步消费者第一次读之前完成。不要把 MemoryProperty 塞入 EAV 预加载表。
+
+| 能力 | 选用与核对 |
+|---|---|
+| 可执行节点 | `IInvokeFeature`，实际等待业务完成并传播失败/取消。它本身不代表需要最近使用统计。 |
+| 最近使用 | `IUseFeature`，预加载 `RecentExtension.UseCountProperty` 与 `RecentExtension.LastUseTimeProperty`；按下文确定计数方。 |
+| 别名搜索 | `IAliasNameFeature` + `AliasNameExtension.AliasNameProperty`；为同步匹配预取别名。 |
+| 全局快捷键入口 | `IHotkeyFeature` + `HotkeyExtension.HotkeyProperty`；验证已保存快捷键在重挂树后可读，并能走正常执行入口。 |
+| 固定或排序 | `IPinnedFeature` + `PinnedExtension.IsPinnedProperty` / `PinnedExtension.PinnedOrderProperty`；两项一起预加载再进行筛选、排序。 |
+| 搜索排除 | `IIgnoreSearchFeature` + `IgnoreSearchExtension.IgnoreSearchProperty`；自定义搜索遍历也要按该属性排除，不假设所有查询都会替你过滤。 |
+| 图标 | `IIconProviderFeature` 还需实现 `GetIconAsync`；如果同步依赖已存的图标 ID，预取 `IconExtensions.CachedIconIdProperty`。不要预加载非持久化的 `IconRevisionProperty`。 |
+
+主源码中，`LaunchItemNodeBase` 展示了上述多个能力同在一个节点上的构造约定；`LuaScriptNode` 展示了使用其中一部分。不要为只需某一个能力的节点照抄整个组合。
+
+---
+
+
 ## IFeature（根接口）
 
 ```csharp
@@ -248,13 +267,13 @@ public class PasteIntoTargetNode : MioObject, IRequireTargetWindowFeature
 |----|------|
 | 类型 | 标记，继承 `IInvokeFeature` |
 | 扩展类 | `PinnedExtension` |
-| 属性 | `IsPinned` (`bool`)、`PinnedOrder` (`int`，越小越靠前) |
+| 属性 | `IsPinned` (`bool?`)、`PinnedOrder` (`int?`，越小越靠前) |
 
 ---
 
 ## IUseFeature
 
-`IUseFeature` 继承 `IInvokeFeature`。可执行节点如果需要出现在「最近使用」中，或让搜索按使用频率排序，必须同时落实 **声明接口、预加载、成功后计数**。只实现接口不会自动解决前两项以外的运行逻辑。
+`IUseFeature` 继承 `IInvokeFeature`。可执行节点如果需要出现在「最近使用」中，或让搜索按使用频率排序，必须同时落实 **声明接口、预加载、成功后计数**。仅声明接口不会自动预加载属性，也不保证所有执行入口都会计数。
 
 | SDK 属性 | 类型 | 用途 |
 |---|---|---|

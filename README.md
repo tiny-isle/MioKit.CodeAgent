@@ -24,7 +24,8 @@ skills/                  Agent Skills（插件自动发现；也是 skills.sh �
 
 Skill 的通用基线是 MioKit 1.3 系列的公开插件 API，包括插件 Scope 服务、桌面通知、任务管理、分阶段调用快照和执行取消。NuGet 包版本以模板生成的项目引用为准；plugin.json 的最低 SDK / 宿主版本须覆盖实际使用的 API。MCP 的 npm 版本独立维护，无需与宿主版本保持相同。
 
-Lua 与桌面 Host MCP 的新增开发约定另见 [Lua 脚本](skills/miokit-plugin-core/references/lua-scripting.md) 和 [Host MCP](skills/miokit-plugin-core/references/host-mcp.md)，按 SDK 1.4.0 源码基线核对实际版本。使用已安装 MioKit 的脚本功能需要单独连接桌面 Host MCP；安装本仓库的开发用 stdio MCP 不会建立此连接。
+Lua 与桌面 Host MCP 的新增开发约定另见 [Lua 脚本](skills/miokit-plugin-core/references/lua-scripting.md) 和 [Host MCP](skills/miokit-plugin-core/references/host-mcp.md)，按 SDK 1.4.0 源码基线核对实际版本。让 Agent 通过 MCP 管理已安装 MioKit 的脚本，需要单独连接桌面 Host MCP；安装本仓库的开发用 stdio MCP 不会建立此连接。
+
 ## 作为插件安装
 
 这是同时获得 Skill 和 MCP 的方式。部分 IDE 直接读根目录 `marketplace.json`；Cursor 从文件夹导入时读 `.cursor-plugin/marketplace.json`；WorkBuddy 读 `.codebuddy-plugin/marketplace.json`；Codex 市场读 `.agents/plugins/marketplace.json`，安装后读 `.codex-plugin/plugin.json`。DeepSeek Harness 需先装社区 Agent Plugins Market，再按 Claude/Cursor/Codex 清单发现本仓。Skill 在 `skills/`，MCP 由 `mcp.json` / `.mcp.json` 启动。
