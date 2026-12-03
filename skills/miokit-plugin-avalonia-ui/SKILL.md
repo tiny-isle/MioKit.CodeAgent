@@ -3,7 +3,7 @@ name: miokit-plugin-avalonia-ui
 description: >-
   MioKit 插件的 Avalonia UI 开发规范。用于 .axaml、Avalonia UserControl/Window、
   Ti.Avalonia.Shadcn、Behavior、附加属性、CommunityToolkit.Mvvm、DynamicResource
-  主题、MioKit.Sdk.Controls、节点拖放接收、Toast 内容、Preview、Dialog、插件窗口、图标和 UI 线程问题；通常与
+  主题、毛玻璃（WindowGlass / AcrylicBlur）、MioKit.Sdk.Controls、节点拖放接收、Toast 内容、Preview、Dialog、插件窗口、图标和 UI 线程问题；通常与
   miokit-plugin-core 一起使用。不要用于 MioWebview2、JsService 或 Vue 前端。
 ---
 
@@ -15,7 +15,7 @@ description: >-
 ## 路由
 
 - 看到 `.axaml`、`Avalonia.Controls`、`Ti.Avalonia.Shadcn`、`MioKit.Sdk.Controls`、
-  `DynamicResource`、Preview 或 Dialog 时使用本 Skill。
+  `DynamicResource`、毛玻璃、Preview 或 Dialog 时使用本 Skill。
 - `MioWebview2`、`[JsService]`、Vue 组件和 `pnpm` 任务使用
   `miokit-plugin-webview2`，不要把网页 UI 当成普通 AXAML 控件处理。
 - 主题资源由宿主加载；不要在插件 `App.axaml` 重复挂载宿主主题。
@@ -23,6 +23,7 @@ description: >-
 ## 参考文档
 
 - [shadcn-theme.md](references/shadcn-theme.md)：AXAML 命名空间、语义颜色、透明度、圆角、阴影和主题约定。
+- [shadcn-window-glass.md](references/shadcn-window-glass.md)：窗口毛玻璃开关、真实生效状态、普通主题回退、局部配色与弹层验收。
 - [styles-and-effects.md](references/styles-and-effects.md)：当前主题已验证的 `Classes`、
   常用控件组合、局部样式、阴影、焦点与透明状态效果。
 - [search-box-dialog.md](references/search-box-dialog.md)：SearchBox Dialog、焦点、键盘和自定义 Dialog 控件。

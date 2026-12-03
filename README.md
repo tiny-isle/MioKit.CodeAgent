@@ -98,7 +98,7 @@ npx skills add tiny-isle/MioKit.CodeAgent --skill miokit-plugin-webview2
 |-------|--------|
 | `miokit-plugin-new` | 尚无插件解决方案，要新建 |
 | `miokit-plugin-core` | 已有 `plugin/`，写 SDK / 节点 / 搜索 / 服务 / 打包 |
-| `miokit-plugin-avalonia-ui` | `.axaml`、Avalonia、Shadcn 主题、Dialog、Preview |
+| `miokit-plugin-avalonia-ui` | `.axaml`、Avalonia、Shadcn 主题与毛玻璃、Dialog、Preview |
 | `miokit-plugin-webview2` | `MioWebview2`、`JsService`、Vue、`vue-ui`、前端打包 |
 
 ## 只配 MCP
