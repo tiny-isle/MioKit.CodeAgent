@@ -69,35 +69,16 @@ pnpm build
 
 Vue 工程、主题、组件与快捷键规范见 [vue-ui.md](vue-ui.md)。
 
-创建项目后**只需编写业务代码**：
+## 3. 生成项目的入口
 
-| 你写的 | 模板已提供 |
-|--------|------------|
-| `Services/*JsService.cs` | `vue-bridge`、`components/ui/`、路由、主题、Loading |
-| `vue-ui/src/views/` 业务页面 | `App.vue`、`layouts/`、`router/` 骨架 |
-| `Views/*WebView.axaml` | `MioWebview2` 嵌入方式（见 C# 模板） |
+| 文件或目录 | 用途 |
+|---|---|
+| `plugin/Views/PluginWebView.cs` | C# 创建 `MioWebview2` 控件，初始化桥接、导航并在卸载时停止。 |
+| `plugin/Services/` | `TimerJsService.cs`、`BridgeTestService.cs` 和快捷键演示。业务服务通过插件注册器登记。 |
+| `plugin/vue-ui/src/` | 页面、组件、路由和桥接。可从 `views/BridgeTest.vue` 对照服务调用。 |
+| `plugin/ui/dist/` | `pnpm build` 输出，随插件复制和打包。 |
 
----
-
-## 3. 推荐目录结构（插件）
-
-```
-plugin/
-├── Views/
-│   └── PluginWebView.axaml       # 嵌入 MioWebview2（dotnet new 已生成）
-├── vue-ui/                       # 前端源码（开发在此目录）
-│   ├── package.json
-│   ├── src/
-│   └── ...
-├── ui/
-│   └── dist/                     # pnpm build 输出（csproj 复制到输出）
-└── Services/
-    └── *JsService.cs             # [JsService]（dotnet new 已含 TimerJsService 示例）
-```
-
-C# / AXAML 参考生成项目内的 `plugin/Views/PluginWebView.*`、`plugin/Services/TimerJsService.cs`。
-
----
+已有项目按实际生成的文件与依赖调整。下文以 C# 创建控件的模板为例。
 
 ## 4. C# 端：服务与桥接
 
@@ -122,7 +103,7 @@ C# / AXAML 参考生成项目内的 `plugin/Views/PluginWebView.*`、`plugin/Ser
 | 自定义 awaitable、`IAsyncEnumerable<T>` | bridge 只识别标准 Task/ValueTask，流式协议不在当前契约内 |
 | 自定义委托事件（`event Action`、`event Func<>`、非 `EventHandler` 签名的 delegate） | `ServiceBridge` 仅按 `EventHandler` 模式订阅并转发 |
 | `[RelayCommand]` 等源生成命令 | 非对外 `public` 方法，与 `Methods.Xxx()` 约定不符 |
-| 带默认值的公开方法参数 | 元数据反射可能越界（见 `vue-ui/samples/csharp/BridgeTestService.cs` 注释） |
+| 同名重载、依赖调用方省略参数 | 桥接按方法名查找，元数据不传递默认值。使用独立名称，调用方显式传齐参数。 |
 
 一次请求/响应应直接返回 Task/ValueTask；无泛型结果时 Vue Promise resolve 为 `null`，fault/cancel 时 reject。bridge 不自动注入 `CancellationToken`，也不提供远程取消或默认超时。需要进度、单飞或长后台任务时，使用同步入口返回 `operationId`，再通过 `EventHandler<T>` 完成事件通知。
 
@@ -157,7 +138,7 @@ public partial class MyUiService : ObservableObject
 | `[JsService("名称")]` | Vue 侧 `DotnetBridge.getService('MyUiService')` |
 | `[ObservableProperty]` | 生成 `Title` + `OnTitleChanged`，Vue 可订阅 |
 | `ObservableCollection<T>` | 用 `useObservableCollection` 同步列表 |
-| 同步返回值或标准 Task/ValueTask 方法 | Vue `await vm.Methods.SaveAsync()` |
+| 同步返回值或标准 Task/ValueTask 方法 | Vue `await vm.Methods.SaveAsync(request)` |
 | `event EventHandler` / `EventHandler<T>` | Vue `useServiceEvent(vm, 'Saved', fn)` |
 
 服务须注册到 **Microsoft DI**，并在 `InitializeBridgeAsync` 传入：
@@ -188,25 +169,9 @@ public sealed class PluginFeedbackJsService(IMioTaskService tasks, IToastService
 }
 ```
 
-先在插件 `RegisterService` 中把业务类 `AsSelf().SingleInstance()` 注册，由插件 Scope
-提供绑定的任务/通知服务。模板 View 自建的 `ServiceCollection` 不会自动继承插件 Scope；
-桥接时显式复用插件已解析的业务实例，不能直接在空的新 provider 中构造它：
+在插件 `RegisterService` 中与现有服务一起登记 `services.AddSingleton<PluginFeedbackJsService>();`。沿用模板传给视图的服务描述和插件 `IServiceProvider`，由插件作用域解析带有任务、通知依赖的实例。不要在视图内另建空容器、释放借用的插件 provider，或用根容器绕过插件归属。
 
-```csharp
-using Autofac;
-using Microsoft.Extensions.DependencyInjection;
-
-// pluginScope 是当前插件 ComponentContext；WebView 为 MioWebview2。
-var services = new ServiceCollection();
-services.AddSingleton(pluginScope.Resolve<PluginFeedbackJsService>());
-var serviceProvider = services.BuildServiceProvider();
-await WebView.InitializeBridgeAsync(services, serviceProvider);
-```
-
-View 保留自建 provider，在 WebView 结束使用后释放；插件 Scope 拥有复用的业务实例。
-不要另注册 `IToastService` / `IMioTaskService` 的替代实现，也不要通过 `MioIoc` 根实例
-绕过插件归属。Vue 可 `await vm.Methods.NotifySaved()` / `ReadAsync(path)`；公开方法只
-接受/返回可序列化数据，不暴露服务对象、`ContentFactory` 或操作委托。
+Vue 通过 `useBridgeService('PluginFeedback')` 取得 Store，服务就绪后调用 `await vm.Methods.NotifySaved()` 或 `await vm.Methods.ReadAsync(path)`。公开方法只接受和返回可序列化数据，控件和委托留在 C#。
 
 bridge 不注入 `CancellationToken`，因此上例不对外暴露 token；任务委托使用宿主提供的
 token，插件停止时仍能协作取消。页面单独关闭不等于插件停止，需要页面级取消时由业务
@@ -214,26 +179,9 @@ token，插件停止时仍能协作取消。页面单独关闭不等于插件停
 
 ### 4.2 Avalonia 嵌入 MioWebview2
 
-参考生成项目 `plugin/Views/PluginWebView.axaml` · `PluginWebView.axaml.cs`：
+按 `plugin/Views/PluginWebView.cs` 的加载顺序接入。构造时接收 `IPluginContext`、桥接描述集合和插件服务提供程序。`Loaded` 中等待 `InitializeBridgeAsync` 完成，再确认视图仍处于加载状态并设置 `Source`。在 `Unloaded` 中取消后续导航并等待 `StopAsync()`，记录异常。
 
-```xml
-<webview2:MioWebview2 x:Name="WebView" />
-```
-
-```csharp
-await WebView.EnsureCoreWebView2Async();
-await WebView.InitializeBridgeAsync(services, sp);
-
-// 开发：Vite dev server
-WebView.Source = new Uri("http://localhost:5173");
-
-// 发布：本地构建产物
-// WebView.Source = new Uri(Path.Combine(pluginContext.PluginPath, "ui", "dist", "index.html"));
-```
-
-`pluginContext` 为当前插件的 `IPluginContext`。模板示例使用的 `AppContext.BaseDirectory`
-属于宿主进程目录，在独立安装或调试插件目录中不保证指向插件；实际发布加载应使用
-插件 Context 路径，不依赖宿主工作目录。
+页面路径以 `IPluginContext.PluginPath` 为根。模板优先加载 `ui/dist/index.html`，只有 Debug 缺少该文件时才回退到 `http://localhost:5173`。Release 缺文件时检查前端构建和打包内容。
 
 | API | 说明 |
 |-----|------|
@@ -276,70 +224,46 @@ async function bootstrap() {
 bootstrap();
 ```
 
-### 6.1 useService — Singleton
+### 6.1 组件中使用 Store
+
+模板在 `@/composables/useDotnetBridge` 封装了 Vue API。以下示例使用 `BridgeTestService.cs` 中的实际服务和事件。
 
 ```vue
 <script setup>
-const { useService } = window.VueDotnetBridge;
-const vm = useService('MyUiService');
+import { ref } from 'vue'
+import {
+  useBridgeService,
+  useBridgeServiceEvent,
+  useBridgeTransientService,
+} from '@/composables/useDotnetBridge'
+
+const vm = useBridgeService('BridgeTestService')
+const sessionId = ref('demo')
+const session = useBridgeTransientService('BridgeTestSessionService', () => [sessionId.value])
+useBridgeServiceEvent(vm, 'MessageReceived', message => console.log(message))
 </script>
 
 <template>
-  <div v-if="vm._loading">加载中...</div>
-  <input
-    v-else
-    :value="vm.Properties.Title"
-    @input="vm.setProperty('Title', $event.target.value)"
-  />
-  <li v-for="row in vm.Collections.Items" :key="row.id">{{ row.name }}</li>
+  <p v-if="vm._error || vm._offlineMessage">{{ vm._error || vm._offlineMessage }}</p>
+  <p v-else-if="vm._loading">加载中…</p>
+  <template v-else>
+    <input :value="vm.Properties.Title" @input="vm.setProperty('Title', $event.target.value)" />
+    <button @click="vm.Methods.FireEvent('示例')">发送事件</button>
+    <p>{{ session.Properties.Label }}</p>
+    <ul><li v-for="row in vm.Collections.Items" :key="row.id">{{ row.name }}</li></ul>
+  </template>
 </template>
 ```
 
-### 6.2 useObservableProperty — 单属性双向绑定
+### 6.2 直接使用服务代理
 
-```vue
-<script setup>
-const { useObservableProperty } = window.VueDotnetBridge;
-const { value: title, setValue: setTitle } = useObservableProperty(service, 'Title');
-</script>
-```
-
-### 6.3 useObservableCollection — 列表
-
-```vue
-<script setup>
-const items = useObservableCollection(service, 'Items');
-</script>
-```
-
-### 6.4 useTransientService — 带构造参数
-
-```vue
-<script setup>
-import { ref } from 'vue';
-const docId = ref('abc');
-const vm = useTransientService('EditorSession', () => [docId.value]);
-</script>
-```
-
-### 6.5 useServiceEvent — C# 事件
-
-```vue
-<script setup>
-const vm = useService('TimerService');
-useServiceEvent(vm, 'TimerStopped', () => console.log('结束'));
-</script>
-```
-
-### 6.6 直接调用 DotnetBridge
+`useService` 返回响应式 Store。`getService` 返回原始服务代理，适合一次性调用。底层 `useObservableProperty` 和 `useObservableCollection` 也需要代理，不能直接传入 Store。需要等待保存结果时，显式调用返回结果的方法。
 
 ```javascript
-const service = await DotnetBridge.getService('MyUiService');
-await service.Save();
-const title = await service.GetTitle();
+const service = await window.DotnetBridge.getService('BridgeTestService')
+const title = await service.GetTitle()
+const reply = await service.DelayedEcho(title, 100)
 ```
-
----
 
 ## 7. API 对照表
 
@@ -363,7 +287,7 @@ pnpm dev      # http://localhost:5173 — 浏览器中 bridge 不可用
 pnpm build    # 输出到 ../ui/dist，即 plugin/ui/dist/
 ```
 
-C# 开发时 `WebView.Source = http://localhost:5173`；发布时加载 `ui/dist/index.html`（相对当前插件 `IPluginContext.PluginPath`）。
+启动 Vite 后若仍看到旧页面，先按第 4.2 节核对实际导航地址，确认是否加载了已构建的页面。
 
 须在 **WebView2 环境**（`window.chrome.webview` 存在）中测试桥接；浏览器单独打开无法连 .NET。
 
@@ -387,5 +311,5 @@ C# 开发时 `WebView.Source = http://localhost:5173`；发布时加载 `ui/dist
 | 资源 | 说明 |
 |------|------|
 | [vue-ui.md](vue-ui.md) | 内置的 Vue UI、主题、组件与快捷键规范 |
-| 生成项目 `plugin/Views/`、`plugin/Services/` | C# `[JsService]`、AXAML 示例 |
+| 生成项目 `plugin/Views/`、`plugin/Services/` | C# `[JsService]` 与控件示例 |
 | `miokit-plugin-core` 的 `nuget.md` | `MioKit.Webview2` NuGet 依赖与加载边界 |

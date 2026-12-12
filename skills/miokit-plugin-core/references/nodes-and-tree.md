@@ -355,6 +355,7 @@ public MyGroupNode(string id) : base(id)
 | `UpdateParentAsync` / `UpdateParentsAsync` | 仅回写 ParentId |
 | `BatchLoadValueAsync(nodes, properties)` | 搜索前预加载 |
 | `GetValueAsync` / `SetValueAsync` / `GetValuesAsync` / `SetValuesAsync` | 属性读写 |
+| `GetStoredValuesAsync(nodes, properties, cancellationToken)` | 在提供该接口的 SDK 和宿主版本中，按批次读取已提交的属性。结果以 `(ObjectId, Property)` 为键，缺行没有键，已存空值为 `null`。需要读取尚未刷盘的编辑时使用节点异步 getter。 |
 
 ### `EavQuery`（常规列表筛选，勿手写 SQL）
 

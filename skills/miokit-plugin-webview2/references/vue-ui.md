@@ -5,7 +5,7 @@
 
 ## 技术栈与结构
 
-默认工程使用 Vue 3.5、Vite 7、Pinia 3、Vue Router 4（Hash 模式）、Tailwind CSS 4、Reka UI /
+依赖版本以生成项目的 `plugin/vue-ui/package.json` 和锁文件为准。默认工程使用 Vue、Vite、Pinia、Vue Router（Hash 模式）、Tailwind CSS、Reka UI /
 shadcn-vue 风格组件、TanStack Table、vue-sonner。保持模板已有版本和配置，除非任务明确
 要求升级。
 
@@ -85,8 +85,7 @@ window.setColorTheme({
 ```
 
 `NavigationCompleted` 时 Vue 模块可能尚未加载。`index.html` 有排队 stub 时可在此调用；
-更稳妥的做法是等待 WebView 收到 `{ type: 'appReady' }`，或前端的
-`color-theme-api-ready` / `app-ready` 事件后再调用。前端还会发出 `theme-changed`
+也可等待前端 `color-theme-api-ready` 或 `app-ready` 事件。模板通过 `postMessage(JSON.stringify(...))` 发送 `appReady`。C# 读取 `WebMessageAsJson` 时先解析外层，根值为字符串时再解析内层 JSON，确认是对象且含字符串 `type` 后再判断消息。前端还会发出 `theme-changed`
 （`detail.theme`、`detail.colorTheme`）和 `color-theme-changed`（`detail.name`）事件。
 
 将色板映射到语义 CSS 变量后，界面一律使用语义 Tailwind 类，而不是硬编码颜色：
@@ -100,23 +99,41 @@ window.setColorTheme({
 
 ## 快捷键录入
 
-全局快捷键**不得**通过 `window.addEventListener('keydown')` 录入：这会触发宿主已注册的
-热键，且 WebView 失焦时也无法捕获。使用宿主的低级键盘钩子服务：
+模板的 `plugin/Services/HotKeyCaptureJsService.cs` 模拟编辑器状态。`BridgeTest.vue` 的提交只更新演示值。要录入系统快捷键，使用插件 DI 取得宿主 `IHotKeyCaptureService`，将录入、校验、提交和取消接入插件自己的保存逻辑。避免用页面 `keydown` 拦截全局快捷键。
 
-- 注册 `HotKeyCaptureJsService` 为 singleton，并以 `[JsService("HotKeyCaptureService")]` 暴露。
-- 使用 `components/hotkey/HotKeyControl.vue`、`HotKeyEditor.vue` 与
-  `composables/useHotKeyCapture.js`；浏览器无 bridge 时控件应禁用。
-- `Popover` 关闭、点击外部、Esc、路由离开或窗口失焦时均调用 `CancelCapture`；录入期间
-  暂时禁用 `GlobalHotKeyService`。
+`HotKeyControl` 接收十进制字符串 `baselineValueText`，避免把 C# `long` 转为 JS 数字。`onApplyCapture` 返回保存任务，控件等待成功后发送无参数 `save` 事件。以下示例对应模板 `src/views/BridgeTest.vue` 的演示回调。
 
 ```vue
-<HotKeyControl
-  :model-value="hotKeyValue"
-  :display="hotKeyDisplay"
-  exclude-owner-id="your-node-id"
-  @save="(v) => yourService.Methods.SetHotKey(v)"
-/>
+<script setup>
+import { ref } from 'vue'
+import HotKeyControl from '@/components/hotkey/HotKeyControl.vue'
+import { useHotKeyCapture } from '@/composables/useHotKeyCapture'
+
+const { captureVm, beginCapture } = useHotKeyCapture()
+const demoHotKeyValueText = ref('0')
+const demoHotKeyDisplay = ref('')
+
+function beginDemoHotKeyCapture() {
+  return beginCapture(demoHotKeyValueText.value, '')
+}
+
+async function applyDemoHotKeyCapture() {
+  demoHotKeyDisplay.value = await captureVm.Methods.CommitDraftDisplay()
+  demoHotKeyValueText.value = captureVm.Properties.DraftValueText ?? '0'
+}
+</script>
+
+<template>
+  <HotKeyControl
+    :display="demoHotKeyDisplay"
+    :baseline-value-text="demoHotKeyValueText"
+    :on-begin-capture="beginDemoHotKeyCapture"
+    :on-apply-capture="applyDemoHotKeyCapture"
+  />
+</template>
 ```
+
+自定义开始回调时传入本次编辑的基准值和所属节点。关闭弹层、离开页面、窗口失焦或插件停止时取消本次未完成的会话。浏览器未连接 WebView2 时禁用录入。
 
 ## 界面约定与组件
 
@@ -179,11 +196,12 @@ const open = ref(false);
 import { ConfirmPopover } from '@/components/ui/confirm-popover';
 import { ActionIcon } from '@/components/ui/action-icon';
 import { Trash2 } from 'lucide-vue-next';
+const emit = defineEmits(['delete']);
 </script>
 
 <template>
-  <ConfirmPopover title="删除确认" description="是否确认删除此项目？" @confirm="onDelete">
-    <ActionIcon variant="error"><Trash2 /></ActionIcon>
+  <ConfirmPopover title="删除确认" description="是否确认删除此项目？" @confirm="emit('delete')">
+    <button type="button" aria-label="删除"><ActionIcon variant="error"><Trash2 /></ActionIcon></button>
   </ConfirmPopover>
 </template>
 ```
@@ -200,14 +218,23 @@ const columns = [
 ];
 ```
 
-```javascript
-import { loadMonaco } from '@/lib/loadMonaco';
+通过可移除的监听器同步主题。页面退出时调用返回的清理函数，避免重复创建编辑器和残留监听。若加载完成前页面已卸载，跳过挂载。
 
-const monaco = await loadMonaco();
-const editor = monaco.editor.create(container, {
-  value: 'console.log("Hello");', language: 'javascript', theme: 'vs-dark',
-});
-window.addEventListener('theme-changed', (e) => {
-  monaco.editor.setTheme(e.detail.theme === 'dark' ? 'vs-dark' : 'vs');
-});
+```javascript
+import { loadMonaco } from '@/lib/loadMonaco'
+
+async function mountEditor(container) {
+  const monaco = await loadMonaco()
+  if (!container.isConnected) return
+  const editor = monaco.editor.create(container, {
+    value: '', language: 'javascript',
+    theme: document.documentElement.classList.contains('dark') ? 'vs-dark' : 'vs',
+  })
+  const onTheme = e => monaco.editor.setTheme(e.detail.theme === 'dark' ? 'vs-dark' : 'vs')
+  window.addEventListener('theme-changed', onTheme)
+  return () => {
+    window.removeEventListener('theme-changed', onTheme)
+    editor.dispose()
+  }
+}
 ```
