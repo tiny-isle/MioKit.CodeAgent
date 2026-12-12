@@ -76,6 +76,10 @@ UI 读取的常用属性来自 `IShadCommandItem` / `SearchResultActionBase`：
 | `IgnoreAction` | `IgnoreAction.Instance` | `IIgnoreSearchFeature` | `通用设置` | 标记忽略搜索 |
 | `AliasNameAction` | `AliasNameAction.Instance` | `IAliasNameFeature` | `通用设置` | 打开别名管理对话框 |
 | `HotKeyAction` | `HotKeyAction.Instance` | `IHotkeyFeature` | `通用设置` | 打开全局快捷键设置对话框 |
+| `ScheduleAction` | `ScheduleAction.Instance` | `ISchedulerFeature` 且启用 `SchedulerOptions.SearchAction` | `通用设置` | 「设置定时触发」打开当前节点的定时编辑器 |
+
+[`ScheduleAction`](scheduled-tasks.md#选择用户入口和存储方式) 来自 `MioKit.Extensions`，命名空间为 `MioKit.Sdk`。
+在结果节点的 `GetActionAsync` 中显式返回该单例。即使关闭 `SchedulerOptions.Settings`，仍可单独开放搜索入口。
 
 节点须实现对应 Feature。SourceGenerate 会为内置 EAV 生成 `GetIsPinned` / `SetIsPinned` 等方法；在 `MioObject` 子类内调用时须写 `this.GetIsPinned()` 等（见 [extension-properties.md](extension-properties.md) §3、§6）。
 

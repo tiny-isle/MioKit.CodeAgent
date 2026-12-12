@@ -160,7 +160,8 @@ var svc3 = PluginContext!.GetRequiredService<MyPluginService>();
 ```
 
 宿主服务初始化先于插件加载，但宿主服务启动与插件加载并行，不能假定插件
-`StartCoreAsync` 时 Hook 已启动。需要底层输入就绪的组件应等待对应 `StartAsync`。
+`StartCoreAsync` 时 Hook 已启动。共享键鼠 Hook 由宿主统一启停，插件只注册和注销自己的
+Handler。游戏期间保留注册，详见[共享 Hook 与游戏模式](input-hooks.md#2-共享-hook-与游戏模式)。
 
 Runtime 注入插件绑定的图标服务（宿主支持时）、任务服务与（支持时的）通知服务；
 `Context.Icons` 保留原签名和同一图标实例，标记弃用；通用 `IPluginServiceContext`
@@ -199,6 +200,7 @@ SetParent(null);
 ### IPluginLifecycleComponent（推荐：插件级后台逻辑）
 
 将**随插件启停**的后台任务、事件订阅、定时器、Hook 注册等从 `PluginBase` 子类拆到独立服务，由框架自动驱动。
+节点按时间或周期执行时优先使用[节点定时任务](scheduled-tasks.md)，宿主随挂树和摘树管理计时，无需另建循环。
 
 ```csharp
 public interface IPluginLifecycleComponent

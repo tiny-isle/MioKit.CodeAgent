@@ -22,6 +22,7 @@
 | 单例设置窗口 | `WindowManager.ShowUniqueWindow<T>()`（本文 §4） |
 | 宿主与插件服务 | 统一从插件 DI 构造注入或使用插件容器 → [plugin-core.md](plugin-core.md) |
 | 插件托管任务 / 宿主通知 | 插件绑定 `IMioTaskService` / `IToastService` → [managed-tasks.md](managed-tasks.md)、[toast.md](toast.md) |
+| 节点定时执行 / 预览下次时间 | `ISchedulerFeature` / `IScheduleService.Preview` → [scheduled-tasks.md](scheduled-tasks.md) |
 | 前台窗口持续观察 | `IForegroundWindowMonitor` → [invocation-snapshot.md](invocation-snapshot.md) |
 | 节点面板拖放 | `MioDragProtocol` / `MioNodeDragDrop` → [node-drag-drop.md](node-drag-drop.md) |
 | 插件私有服务 | `XxxRegister.Instance.ComponentContext.Resolve<T>()` |

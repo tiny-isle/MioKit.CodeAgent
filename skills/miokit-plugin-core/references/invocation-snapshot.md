@@ -27,6 +27,7 @@ InvocationSnapshot
 | 全局热键 | `InvokeContext.FromHotKey(snapshot)`；宿主 `GetContextAsync()` |
 | 固定项 / 最近使用 | `InvokeContext.FromFixed` / `FromRecentUsed` |
 | 结果动作 | `InvokeContext.FromAction(result)` |
+| [节点定时任务](scheduled-tasks.md#按需采集桌面上下文) | `ScheduledNodeContext.Snapshot` 默认为 `null`。通过 `GetScheduledContextRequirements()` 声明资源，宿主到点独立采集。 |
 
 插件**通常只读**快照字段；若需在搜索与执行间传递自定义数据，可用 `InvocationSnapshot.Payload` 或 `SearchResult.Payload`。
 
@@ -104,6 +105,8 @@ SDK 1.3.0+ 的 `MioAppContext.Current.IsExternalForegroundFullscreen` 是当前�
 它不是快照字段，不表示用户已开启免打扰，也没有插件公开的变化事件。
 `IsFullscreenDoNotDisturbEnabled`、`IsFullscreenDoNotDisturbActive` 和
 `FullscreenDoNotDisturbChanged` 均为宿主内部成员，插件不能调用。
+判断是否应暂停私有键鼠 Hook 时，读取 [`IsGameModeActive`](host-services.md#游戏模式状态和通知)。
+仅凭窗口全屏状态无法判断用户是否手动开启游戏模式或启用了全屏免打扰。
 版本发布条件见 [sdk-api-index.md](sdk-api-index.md)。
 
 启动器的目标窗口强制要求由 `IRequireTargetWindowFeature` 表达，见

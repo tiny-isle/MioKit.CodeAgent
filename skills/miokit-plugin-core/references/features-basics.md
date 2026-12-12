@@ -14,7 +14,8 @@
 
 | 能力 | 选用与核对 |
 |---|---|
-| 可执行节点 | `IInvokeFeature`，实际等待业务完成并传播失败/取消。它本身不代表需要最近使用统计。 |
+| 手动执行节点 | `IInvokeFeature`，实际等待业务完成并传播失败/取消。它本身不代表需要最近使用统计。 |
+| 定时执行节点 | [`ISchedulerFeature`](scheduled-tasks.md) 实现 `OnScheduledAsync`。只需定时执行时无需 `IInvokeFeature`。 |
 | 最近使用 | `IUseFeature`，预加载 `RecentExtension.UseCountProperty` 与 `RecentExtension.LastUseTimeProperty`；按下文确定计数方。 |
 | 别名搜索 | `IAliasNameFeature` + `AliasNameExtension.AliasNameProperty`；为同步匹配预取别名。 |
 | 全局快捷键入口 | `IHotkeyFeature` + `HotkeyExtension.HotkeyProperty`；验证已保存快捷键在重挂树后可读，并能走正常执行入口。 |
@@ -125,6 +126,8 @@ node.SetParent(group);            // 仅内存，不写 MioObjects.ParentId
 | **IMemoryNodeFeature** | **整节点** | 主表与父子关系不刷盘；EAV 默认不刷盘，`ForcePersistence` 可例外 |
 
 内存节点仍可 `GetXxx` / `SetXxx`；Runtime 跳过 `StoreAsync`，仅让标记 `ForcePersistence` 的 EAV 进入原有异步批处理。自定义强制属性必须加入 `PreloadPropertySource`，且插件内存节点需处在插件根子树中才能在“卸载并删除数据”时自动清理。
+
+[定时配置](scheduled-tasks.md#保存临时覆盖与重新计时)由宿主单独恢复。启用 `SchedulerOptions.Persistence` 的内存节点也能保存规则，无需手动预加载 `SchedulerExtension.ScheduleProperty`。
 
 ---
 

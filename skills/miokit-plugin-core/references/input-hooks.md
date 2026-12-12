@@ -36,26 +36,52 @@ IHotkeyFeature 节点         HotkeyProperty → InvokeAsync(InvokeContext.FromH
 
 ---
 
-## 2. 宿主启动状态
+## 2. 共享 Hook 与游戏模式
 
-本次新增 `ExtraInfo`、可选分发接口及下述启动/停止语义按 SDK 1.2.3+ 与对应宿主实现
-核对；版本与发布条件见 [sdk-api-index.md](sdk-api-index.md)。
+`ExtraInfo` 和可选分发接口需要 SDK 1.2.3+。
+[游戏模式 API](host-services.md#游戏模式状态和通知) 由 MioKit.Sdk 1.3.3 引入。
 
-宿主输入服务启动时：
+### 2.1 使用宿主共享 Hook
 
-1. 从插件 DI 获取 `IKeyboardHook`（继承宿主注册的共享实例）
-2. 将实现 `IGlobalHotKeyService` 的宿主热键处理器挂入键盘链
-3. 等待 `keyboardHook.StartAsync()` — 成功后键盘 Hook 才就绪
+宿主负责启动共享键盘和鼠标 Hook。插件从 DI 获取 `IKeyboardHook` 或 `IMouseHook`，
+在生命周期组件启动时注册自己的 Handler，停止时注销。宿主服务和插件并行启动，
+注册成功时共享 Hook 可能尚未就绪。
 
-**鼠标 Hook 默认未启动**。插件若需全局鼠标监听，从插件 DI 注入 `IMouseHook` 并等待 `StartAsync`（见 §6）。
+游戏模式开启时宿主卸载共享键鼠 Hook，退出时由宿主恢复。保持 Handler 注册即可。
+不要从插件主动启动、停止或释放共享 Hook。游戏期间调用其 `StartAsync` 会抛出
+`InvalidOperationException`。只需要节点热键时，优先使用 §3 的 `IHotkeyFeature`。
 
-宿主会初始化节点热键桥接服务，确保挂树后的 `IHotkeyFeature` 能同步到 `IGlobalHotKeyService`。
+游戏模式下全局热键也暂停触发。宿主会释放系统热键占用，保留热键定义。
+恢复时只重新注册仍启用的热键。插件无需在游戏模式切换时重复注册。
 
-宿主服务启动与插件加载并行，不能假定插件 `StartAsync` 时键盘已经就绪。
-自定义输入组件需要立即可用时可等待共享 Hook 的 `StartAsync(ct)`；并发调用共享底层
-启动，安装失败向调用方报错。取消已开始的 Start/Stop 只取消当前等待，底层共享操作
-继续。`StopAsync` 等待资源释放，但在 Hook 自身同步回调线程调用时仅请求停止并立即
-返回，避免等待自身退出。插件停止只注销自己的 Handler/热键，不停止宿主共享 Hook。
+### 2.2 已有私有 Hook 的插件
+
+宿主不能替插件卸载私有 Hook。已有私有 Hook 的插件应通过 `IMioEventBus` 订阅
+`GameModeChangedEventMessage`。游戏模式生效时取消在途手势和延时动作并卸载私有 Hook。
+手动开启游戏模式和全屏免打扰都能触发暂停。两者重叠时，等游戏模式实际解除后再恢复
+用户仍启用的功能。
+
+1. 将监听器注册为单例 `IPluginLifecycleComponent`，同时实现
+   `IMioEventHandler<GameModeChangedEventMessage>`。启动时先
+   `bus.RegisterEventHandle<GameModeChangedEventMessage>(this)`，再读取
+   `MioAppContext.Current.IsGameModeActive` 和 `GameModeVersion`，处理游戏中加载或重启。
+2. 初次读取、通知和插件自己的设置变更共用串行的启停逻辑。回调在线程池执行，可能迟到。
+   每次读取当前状态，异步操作完成后复核版本。下面的 `privateHooks` 是插件自己的幂等封装。
+3. 停止时先标记组件已停止，再 `bus.UnregisterEventHandle<GameModeChangedEventMessage>(this)`，
+   等待正在执行的启停操作结束，最后卸载私有 Hook。启动失败也要清理。退订后仍可能收到
+   已排队的回调，进入串行区后要重新检查组件是否在运行。
+
+```csharp
+// 在插件自己的串行区内执行。停止组件时先将 volatile 字段 _started 设为 false。
+var app = MioAppContext.Current;
+while (_started)
+{
+    var version = app.GameModeVersion;
+    var run = !app.IsGameModeActive && privateHooks.EnabledByUser;
+    await privateHooks.SetRunningAsync(run).ConfigureAwait(false);
+    if (version == app.GameModeVersion) break;
+}
+```
 
 ---
 
@@ -245,10 +271,11 @@ public sealed class MyKeyCapture : IKeyboardInputHandler, IPluginLifecycleCompon
     public InputEventHandleResult HandleKeyUp(KeyboardEventArgs args)
         => InputEventHandleResult.None;
 
-    public async Task StartAsync(CancellationToken cancellationToken = default)
+    public Task StartAsync(CancellationToken cancellationToken = default)
     {
-        await _hook.StartAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         _hook.RegisterHandler(this);
+        return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken = default)
@@ -266,7 +293,6 @@ public sealed class MyKeyCapture : IKeyboardInputHandler, IPluginLifecycleCompon
 ```csharp
 // mouseHook 由插件 DI 构造注入 IMouseHook。
 // 生命周期组件 StartAsync：保留同一个 myMouseHandler 实例用于停止时注销。
-await mouseHook.StartAsync(cancellationToken);
 mouseHook.RegisterHandler(myMouseHandler);
 
 // 组件 StopAsync：只解除自己的注册，不 Stop/Dispose 共享 Hook。
@@ -310,10 +336,9 @@ using MioKit.Sdk;
 public static async Task<bool> TryUpdateInputStateAsync(
     IMouseHook hook, Action updateState, CancellationToken cancellationToken = default)
 {
-    if (hook is not IInputHookDispatcher dispatcher)
+    if (!hook.IsRunning || hook is not IInputHookDispatcher dispatcher)
         return false;
 
-    await hook.StartAsync(cancellationToken);
     await dispatcher.DispatchAsync(updateState, cancellationToken);
     return true;
 }
@@ -342,7 +367,7 @@ Hook 与热键服务虽在宿主全局容器注册，插件 Scope 会继承这�
 | ✅ 应做 | ❌ 禁止 |
 |--------|--------|
 | 节点快捷键用 `IHotkeyFeature` + `HotkeyExtension.HotkeyProperty` | 为插件私建 `LowLevelKeyboardHook` 或停止宿主共享 Hook |
-| 挂树后热键自动生效；改 EAV 后自动重注册 | 硬编码 Win32 `RegisterHotKey` 与宿主热键冲突 |
+| 挂树后由宿主管理热键注册，游戏模式下暂停触发 | 硬编码 Win32 `RegisterHotKey` 与宿主热键冲突 |
 | 自定义 Handler 设置合理 `InputHandlerOrder` | Order 随意导致拦截宿主热键或搜索框 |
 | 生命周期组件停止时注销 Handler / 手动 Register 的热键并退订 | 停止共享 Hook、全局 Clear 或插件卸载后仍留注册 |
 | 用 `KeyCode` + `HotKeyInfo.TypeExactMatch` 定义组合 | 发明未文档化的 HotKey 匹配类型 |

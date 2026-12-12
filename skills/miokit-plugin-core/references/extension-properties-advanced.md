@@ -77,6 +77,8 @@ EAV 写入时由 Runtime 发布到 `EventBus`。插件可实现 `IMioEventHandle
 | `AliasNameExtension.AliasNameProperty` | `IAliasNameFeature` | EAV + Convert | `GetAliasName` / `GetAliasNameAsync` / `SetAliasName` |
 | `AttachPanelExtension.UserSearchCommandsProperty` | `IAttachPanelFeature` | EAV + Convert + ForcePersistence | `GetUserSearchCommands` / `GetUserSearchCommandsAsync` / `SetUserSearchCommands` |
 | `HotkeyExtension.HotkeyProperty` | `IHotkeyFeature` | EAV + Convert + ForcePersistence | `GetHotkey` / `GetHotkeyAsync` / `SetHotkey` |
+| `SchedulerExtension.ScheduleProperty` | `ISchedulerFeature` | EAV，按 `SchedulerOptions.Persistence` 保存 | `GetSchedule` / `GetScheduleAsync` / `SetSchedule`，需等待提交时用 [`SetScheduleAsync`](scheduled-tasks.md#保存临时覆盖与重新计时) |
+| `SchedulerExtension.ActiveScheduleProperty` | `ISchedulerFeature` | Memory，当前生效规则 | `GetActiveSchedule` / `SetActiveSchedule` |
 | `PinnedExtension.IsPinnedProperty` | `IPinnedFeature` | EAV + ForcePersistence | `GetIsPinned` / `SetIsPinned` … |
 | `PinnedExtension.PinnedOrderProperty` | `IPinnedFeature` | EAV + ForcePersistence | 同上 |
 | `RecentExtension.UseCountProperty` | `IUseFeature` | EAV | `GetUseCount` / `SetUseCount` … |
@@ -195,6 +197,7 @@ public enum MyMode
 - 仅插件 **Running** 后可在设置中心读写；未启动时配置 Tab 提示不可用。
 - 宿主扫描插件程序集中的 `SettingEavProperty` 静态属性，按 Relation Feature 在插件子树中找实例生成表单。
 - **快捷键不要用 SettingEavProperty**：节点实现 `IHotkeyFeature` 后，由「快捷键」Tab 自动扫描编辑。
+- [节点定时任务](scheduled-tasks.md)使用内置编辑器。实现 `ISchedulerFeature` 并保留 `SchedulerOptions.Settings` 即可在设置页编辑，无需另建 `SettingEavProperty`。
 - 复杂向导/表格 UI 仍用 `IPluginConfigWindowFeature` 自定义配置窗。
 
 Builder 额外项：`WithDisplayName` · `WithDescription` · `WithGroup` · `WithOrder` · `WithEditor`。默认缓存策略为 `Absolute`。

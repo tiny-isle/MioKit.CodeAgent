@@ -20,6 +20,9 @@
 | 模态对话框 / 节点选择 | `MioDialogPanel`、`MioDialogWindow`、`MioNodeList`、`MioNodeSearch` | `miokit-plugin-avalonia-ui` 的 [对话框与节点列表](../../miokit-plugin-avalonia-ui/references/dialogs-and-node-list.md) |
 | 搜索框内编辑 UI | `ISearchBoxWindow`、`IDialogContext`、`DialogResult` | `miokit-plugin-avalonia-ui` |
 | 热键与输入 Hook | `IHotkeyFeature`、`IGlobalHotKeyService`、`IKeyboardHook`、`IMouseHook`、`IKeyboardInputHandler`、`IMouseInputHandler`、`MouseEventArgs.ExtraInfo`、`IInputHookDispatcher`（可选） | [input-hooks.md](input-hooks.md) |
+| 游戏模式状态和通知 | `MioAppContext.Current.IsGameModeActive`、`MioAppContext.Current.GameModeVersion`、`GameModeChangedEventMessage` | [input-hooks.md](input-hooks.md)、[host-services.md](host-services.md) |
+| 节点定时任务 | `ISchedulerFeature`、`SchedulerOptions`、`ScheduleInfo`、`ScheduleTrigger`、`ScheduledNodeContext`、`ScheduledContextRequirements` | [scheduled-tasks.md](scheduled-tasks.md) |
+| 定时配置、预览与取消 | `SchedulerExtension`、`IScheduleService`、`ScheduleState`、`ScheduleDisplay`、`ScheduleAction.Instance`（MioKit.Extensions） | [scheduled-tasks.md](scheduled-tasks.md#查询预览和取消)、[result-action.md](result-action.md) |
 | 插件托管任务 | `IMioTaskService`、`MioTaskOptions`、`MioTaskSnapshot`、`MioTaskCancellationReason`；构造注入或通用 Context 解析，任务专用扩展仍可用 | [managed-tasks.md](managed-tasks.md) |
 | 宿主通知 | `IToastService`、`ToastOptions`、`ToastLevel`、`ToastProgress`、`ToastAction` | [toast.md](toast.md) |
 | 图标、文件和窗口 | 插件 DI 的 `IPluginIconService`、`IconRequest`、`IIconLease`、`IconLease`、`IIconProviderFeature`、`IconSource`、`ShellHelper`、`WindowManager`、`PluginWindowExtensions.SetPluginIcon` | [sdk-helpers.md](sdk-helpers.md)；Avalonia 控件见 `miokit-plugin-avalonia-ui` |
@@ -39,6 +42,7 @@
 | SDK 1.2.2 | [启动器目标窗口标记](features-basics.md) |
 | SDK / Extensions 1.2.3（按功能） | [托管任务](managed-tasks.md)、[节点拖放](node-drag-drop.md)、[前台窗口变更](invocation-snapshot.md)、[Hook 分发与 ExtraInfo](input-hooks.md) |
 | SDK 1.3.0 | [Toast 通知](toast.md)、[外部前台全屏状态](invocation-snapshot.md) |
+| MioKit.Sdk 1.3.3 | [游戏模式状态和通知](host-services.md#游戏模式状态和通知)、[节点定时任务](scheduled-tasks.md)（搜索菜单另需 Extensions 提供 `ScheduleAction`） |
 | MioKit 1.3 系列，最低补丁版本待公开资料确认 | [Lua 脚本](lua-scripting.md)、[桌面 Host MCP](host-mcp.md)、[通用 Context 服务解析和图标 DI](host-services.md) |
 
 版本系列不代表每个补丁版本都支持。编译前核对已还原的公开 SDK 中的类型和成员；

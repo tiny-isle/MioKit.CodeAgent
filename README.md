@@ -24,6 +24,10 @@ skills/                  Agent Skills（插件自动发现；也是 skills.sh �
 
 按[公开 API 索引](skills/miokit-plugin-core/references/sdk-api-index.md#新增能力版本)查看功能从哪个版本开始支持；最新 SDK 和模板版本查 [NuGet](https://www.nuget.org/packages/MioKit.Sdk/)。已有项目以实际还原的依赖为准，`plugin.json` 声明实际使用功能所需的最低 SDK / 宿主版本。开发用 MCP 的 npm 包独立发布。
 
+要让插件节点按指定时间、固定间隔或 Cron 执行，见[节点定时任务](skills/miokit-plugin-core/references/scheduled-tasks.md)。要跟踪和取消插件发起的异步工作，见[托管任务](skills/miokit-plugin-core/references/managed-tasks.md)。
+
+插件需要响应游戏模式时，见[游戏模式状态和通知](skills/miokit-plugin-core/references/host-services.md#游戏模式状态和通知)和[键鼠 Hook 的暂停与恢复](skills/miokit-plugin-core/references/input-hooks.md#2-共享-hook-与游戏模式)。
+
 Lua 与桌面 Host MCP 的新增开发约定另见 [Lua 脚本](skills/miokit-plugin-core/references/lua-scripting.md) 和 [Host MCP](skills/miokit-plugin-core/references/host-mcp.md)。让 Agent 通过 MCP 管理已安装 MioKit 的脚本，需要单独连接桌面 Host MCP；安装本仓库的开发用 stdio MCP 不会建立此连接。
 
 **公开文档与示例的依据：** 只引用读者可访问的公开 SDK 仓库、[MioKit.Sdk NuGet 包](https://www.nuget.org/packages/MioKit.Sdk/)和公开文档。宿主能力以已安装版本实际公布的 MCP Schema 为准。不引用私有主程序的提交号、仓库、内部路径或类型作为依据。
@@ -97,7 +101,7 @@ npx skills add tiny-isle/MioKit.CodeAgent --skill miokit-plugin-webview2
 | Skill | 何时用 |
 |-------|--------|
 | `miokit-plugin-new` | 尚无插件解决方案，要新建 |
-| `miokit-plugin-core` | 已有 `plugin/`，写 SDK / 节点 / 搜索 / 服务 / 打包 |
+| `miokit-plugin-core` | 已有 `plugin/`，写 SDK / 节点 / 搜索 / 定时任务 / 服务 / 打包 |
 | `miokit-plugin-avalonia-ui` | `.axaml`、Avalonia、Shadcn 主题与毛玻璃、Dialog、Preview |
 | `miokit-plugin-webview2` | `MioWebview2`、`JsService`、Vue、`vue-ui`、前端打包 |
 

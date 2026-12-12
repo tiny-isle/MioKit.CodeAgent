@@ -5,6 +5,10 @@
 `IMioTaskService` 为需要查询耗时、手动取消或随插件停止取消的异步工作提供可选登记。
 它不自动登记所有 `IInvokeFeature`，也不替代普通 `Task` / `CancellationToken`。
 
+要按时间触发节点，使用[节点定时任务](scheduled-tasks.md)。宿主已将采集和
+`OnScheduledAsync` 登记为同一个托管任务，无需再用 `RunAsync` 包装整个回调。
+取消定时执行用 `IScheduleService.CancelRun(runId)`，托管任务的 `RequestCancellation` 接受 `TaskId`。
+
 ## 获取插件绑定的服务
 
 插件业务服务通过插件子 Scope 构造注入 `IMioTaskService`；只注册业务类，不自行注册
@@ -75,8 +79,9 @@ foreach (var task in longRunning)
 不会关闭后续登记入口。取消原因包含 `Manual`、`Caller`、`Timeout`、`PluginStopping`、
 `HostStopping`。
 
-请求取消不等于工作已结束。任务保留在活跃列表直到执行体实际退出；忽略取消而正常返回
-仍视为成功。已完成任务立即移出列表，当前无历史持久化或管理 UI。
+请求取消不等于工作已结束。任务保留在活跃列表直到执行体实际退出。普通 `RunAsync`
+委托忽略取消而正常返回时仍视为成功。已完成任务立即移出活跃列表。`IMioTaskService` 不保存任务历史。
+定时节点本次挂树期间的最近结果可通过 `IScheduleService.GetStateAsync` 查询。
 
 ## 插件生命周期
 

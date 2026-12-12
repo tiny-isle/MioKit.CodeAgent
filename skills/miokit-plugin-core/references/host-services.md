@@ -64,6 +64,7 @@ if (context.TryGetService<MyPluginService>(out var service))
 | 调用快照 | `IInvocationSnapshotProvider` | 通常由宿主生成 `SearchRequest.Context`，插件很少主动替换。 |
 | 前台窗口变更 | `IForegroundWindowMonitor` | SDK 1.2.3+；只通知句柄，回调尽快返回、停止时退订；详见 [invocation-snapshot.md](invocation-snapshot.md)。 |
 | 插件托管任务 | `IMioTaskService` | SDK 1.2.3+；优先插件 Scope 构造注入，Context 扩展保留；见 [managed-tasks.md](managed-tasks.md)。 |
+| 节点定时任务 | `IScheduleService` | 对当前挂树的 `ISchedulerFeature` 查询状态、预览或修改规则、取消本轮。见 [scheduled-tasks.md](scheduled-tasks.md)。 |
 | 宿主 Toast | `IToastService` | SDK 1.3.0+；插件 Scope 注入，版本发布条件及用法见 [toast.md](toast.md)。 |
 
 ## 解析模式
@@ -111,6 +112,24 @@ SDK/宿主，不能用根实例作为兼容回退。
 跨模块事件广播时使用总线。若需要请求另一个运行中插件执行明确方法并返回结果，应使用
 [plugin-calls.md](plugin-calls.md) 中的跨插件方法调用，而不是把请求/响应伪装成事件。
 事件处理器应尽快返回，耗时工作自行尊重 `CancellationToken`。
+
+### 游戏模式状态和通知
+
+游戏模式 API 由 `MioKit.Sdk` 1.3.3 引入。使用这些 API 时，`plugin.json` 的
+`minSdkVersion` 至少为 `1.3.3`，宿主也需支持游戏模式。
+
+从托盘手动开启游戏模式，或全屏免打扰生效，宿主都会暂停全局热键并卸载共享键鼠 Hook。
+两者重叠时，关闭其中一项仍会保持暂停。所有原因解除且宿主恢复输入后才通知退出。
+
+- `MioAppContext.Current.IsGameModeActive` 表示游戏模式当前是否生效。
+- `MioAppContext.Current.GameModeVersion` 在每次实际切换时递增，只在当前宿主进程内比较。
+- 状态切换时，宿主通过 `IMioEventBus` 广播 `GameModeChangedEventMessage(bool IsActive, long Version)`。
+  `IsActive` 为 `true` 表示进入，为 `false` 表示退出。新订阅者不会收到历史通知。
+
+插件启动时先订阅，再读取当前状态，确保在游戏模式已开启时加载也能正确初始化。停止时退订。
+通知可能迟到，处理时以当前状态和插件设置为准。私有键鼠 Hook 的卸载和恢复示例见
+[输入 Hook 和热键](input-hooks.md#22-已有私有-hook-的插件)。
+定时任务仍会触发，取词和提醒的处理见[游戏模式下的定时任务](scheduled-tasks.md#游戏模式下的定时任务)。
 
 ## 前台窗口变更
 

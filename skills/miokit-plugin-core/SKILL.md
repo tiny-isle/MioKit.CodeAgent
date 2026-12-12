@@ -1,7 +1,7 @@
 ---
 name: miokit-plugin-core
 description: >-
-  MioKit 已有插件项目的核心开发规范。用于插件入口、DI、生命周期、MioObject 节点、Feature、EAV、搜索、节点拖放、托管任务、Toast 通知、Lua 脚本、Host MCP、宿主服务、输入 Hook、依赖和打包；当工作区已有 plugin/plugin.json 或插件 Register 类时使用；编写、保存宿主 Lua 脚本或调用、提供桌面 Host MCP 工具也使用本 Skill，不要求现有插件工程。新建解决方案使用 miokit-plugin-new；Avalonia AXAML 使用 miokit-plugin-avalonia-ui；MioWebview2、JsService 或 Vue 使用 miokit-plugin-webview2。
+  MioKit 已有插件项目的核心开发规范。用于插件入口、DI、生命周期、MioObject 节点、Feature、EAV、搜索、节点拖放、定时任务、Cron、托管任务、Toast 通知、Lua 脚本、Host MCP、宿主服务、游戏模式、输入 Hook、依赖和打包；当工作区已有 plugin/plugin.json 或插件 Register 类时使用；编写、保存宿主 Lua 脚本或调用、提供桌面 Host MCP 工具也使用本 Skill，不要求现有插件工程。新建解决方案使用 miokit-plugin-new；Avalonia AXAML 使用 miokit-plugin-avalonia-ui；MioWebview2、JsService 或 Vue 使用 miokit-plugin-webview2。
 ---
 
 # MioKit 插件核心开发
@@ -61,7 +61,7 @@ using MioKit.Sdk;
 | `plugin.json` | [plugin-json.md](references/plugin-json.md) |
 | 节点、挂树、数据访问 | [nodes-and-tree.md](references/nodes-and-tree.md) |
 | 节点面板分类与拖放协议 | [node-drag-drop.md](references/node-drag-drop.md) |
-| Feature（先选基础或搜索/UI） | [features.md](references/features.md) |
+| Feature 选型与组合 | [features.md](references/features.md) |
 | EAV、Setting、Memory（先选定义或高级） | [extension-properties.md](references/extension-properties.md) |
 | 搜索 | [search.md](references/search.md) |
 | 附着到搜索框（先选基础或 command） | [attach-search-panel.md](references/attach-search-panel.md) |
@@ -71,10 +71,11 @@ using MioKit.Sdk;
 | 跨插件方法调用 | [plugin-calls.md](references/plugin-calls.md) |
 | Lua 宿主脚本、插件 Lua 对象和运行 | [lua-scripting.md](references/lua-scripting.md) |
 | 桌面 Host MCP 与工具贡献者 | [host-mcp.md](references/host-mcp.md) |
-| 宿主服务和事件 | [host-services.md](references/host-services.md) |
+| 宿主服务、事件和游戏模式状态通知 | [host-services.md](references/host-services.md) |
+| 节点定时任务、延迟、固定间隔、Cron 与到点采集 | [scheduled-tasks.md](references/scheduled-tasks.md) |
 | 托管任务、查询与协作取消 | [managed-tasks.md](references/managed-tasks.md) |
 | 宿主 Toast 通知、进度与操作 | [toast.md](references/toast.md) |
-| 输入 Hook 和热键 | [input-hooks.md](references/input-hooks.md) |
+| 输入 Hook、热键和游戏模式下的 Hook 启停 | [input-hooks.md](references/input-hooks.md) |
 | SDK 辅助 API 和反模式 | [sdk-helpers.md](references/sdk-helpers.md) |
 | NuGet 与加载边界 | [nuget.md](references/nuget.md) |
 | 打包、验包和发布 | [packaging.md](references/packaging.md) |
@@ -86,7 +87,7 @@ using MioKit.Sdk;
   `Keyed<IPlugin>(PluginId)`，构造函数不解析容器。
 - [ ] 使用 `[PluginAccess]` 时，目标类及其外层类满足 `partial` 约束；特性参数指向
   具体的 `IRegister` / `IPlugin` 实现，且具体插件类型已注册到插件 IOC。
-- [ ] 后台逻辑通过 `IPluginLifecycleComponent` 注册，不塞进
+- [ ] 随插件启停的后台服务通过 `IPluginLifecycleComponent` 注册，不塞进
   `StartCoreAsync` 或 `StopCoreAsync`。
 - [ ] 插件代码统一从插件 DI 获取服务，优先构造注入；插件 Scope 继承宿主全局注册，
   无需按服务的注册位置选择容器。方法内解析使用插件容器；
@@ -95,7 +96,9 @@ using MioKit.Sdk;
   不释放宿主管理的 Scope，卸载后不再使用旧 Context 解析服务。
 - [ ] 托管任务响应任务 token，能在停止钩子执行前退出；新增 API 的依赖和
   `minSdkVersion` 与实际使用能力一致。
-- [ ] 搜索组实现 `ISearchableFeature`，可执行节点实现 `IInvokeFeature`，启动后调用
+- [ ] 节点定时任务实现 `ISchedulerFeature.OnScheduledAsync`，按需选择入口和持久化，
+  返回覆盖全部工作和取消清理的 `Task`。
+- [ ] 搜索组实现 `ISearchableFeature`，手动执行的节点实现 `IInvokeFeature`，启动后调用
   `EnsureTreeLoadedAsync`。
 - [ ] 使用 IUseFeature 时，必须预加载 UseCountProperty 和 LastUseTimeProperty，并按实际入口确认唯一计数方；自计数只在业务成功后 await IncreaseAsync，避免漏计与双计。
 - [ ] 涉及宿主脚本或 MCP 时，核对实际 SDK / 宿主版本与工具 Schema；不要把开发用 stdio MCP 当作运行时 Host MCP。
